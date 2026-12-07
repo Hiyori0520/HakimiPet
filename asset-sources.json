@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "configUrl": "",
+  "updatedAt": "",
+  "note": "为各清晰度填入可公开访问的直链 HTTPS URL（如 GitHub Releases、Cloudflare R2、对象存储或 Alist 直链）。运行「一键打包便携版.cmd」选项 5 或「node tools/package-release.mjs --asset-packs」可生成 3 档资源 ZIP 并自动回填 sha256 与体积；也可在 HakimiPetAssetSetup.exe 中直接导入本地 ZIP。",
+  "tiers": {
+    "compact": {
+      "name": "轻量精简版 (Compact)",
+      "badge": "省流量 · 小体积",
+      "description": "最大帧高 220px，适合 1080p 小尺寸挂机、低显存核显或快速下载",
+      "sizeMB": 120,
+      "url": "",
+      "sha256": "",
+      "fileName": "hakimipet-assets-compact.zip"
+    },
+    "native": {
+      "name": "原画无损版 (Native)",
+      "badge": "推荐 · 均衡",
+      "description": "1x 原始无损雪碧图，清晰流畅、体积与显存占用均衡",
+      "sizeMB": 298,
+      "url": "",
+      "sha256": "",
+      "fileName": "hakimipet-assets-native.zip"
+    },
+    "hd": {
+      "name": "2x 超分旗舰版 (HD)",
+      "badge": "极致清晰 · 大屏",
+      "description": "Real-ESRGAN 2x AI 超分雪碧图，适合 2K / 4K 显示器与放大欣赏",
+      "sizeMB": 1250,
+      "url": "",
+      "sha256": "",
+      "fileName": "hakimipet-assets-hd.zip"
+    }
+  }
+}

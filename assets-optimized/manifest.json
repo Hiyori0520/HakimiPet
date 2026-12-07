@@ -1,0 +1,6338 @@
+{
+  "version": 1,
+  "defaultTier": "native",
+  "canonical": {
+    "cellW": 640,
+    "cellH": 360,
+    "footX": 320,
+    "footY": 322
+  },
+  "tiers": {
+    "native": {
+      "actionCount": 100,
+      "totalDiskMB": 297.92,
+      "avgDecodedMB": 46.53,
+      "multiPageActions": 12
+    },
+    "hd": {
+      "actionCount": 100,
+      "totalActions": 100,
+      "model": "realesrgan-x4plus-anime->2x"
+    }
+  },
+  "actions": [
+    {
+      "id": "talent_gomoku",
+      "name": "下五子棋",
+      "sourceFile": "gemini-下五子棋.webp",
+      "category": "talent",
+      "tags": [
+        "toy",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 496,
+      "frameHeight": 640,
+      "pivotX": 250,
+      "pivotY": 628,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 3,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_gomoku_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3968,
+          "height": 3200
+        },
+        {
+          "file": "hd/talent_gomoku_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3968,
+          "height": 3200
+        },
+        {
+          "file": "hd/talent_gomoku_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3968,
+          "height": 3200
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_dance_elegant",
+      "name": "优雅猫耳娘舞",
+      "sourceFile": "gemini-优雅猫耳娘舞.webp",
+      "category": "talent",
+      "tags": [
+        "dance",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 544,
+      "frameHeight": 640,
+      "pivotX": 274,
+      "pivotY": 624,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_dance_elegant_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3808,
+          "height": 3840
+        },
+        {
+          "file": "hd/talent_dance_elegant_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3808,
+          "height": 3840
+        },
+        {
+          "file": "hd/talent_dance_elegant_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3808,
+          "height": 3840
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "quota_empty",
+      "name": "余额-分文不剩",
+      "sourceFile": "gemini-余额-分文不剩.webp",
+      "category": "quota",
+      "tags": [
+        "quota"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 604,
+      "frameHeight": 656,
+      "pivotX": 338,
+      "pivotY": 622,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": 0,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/quota_empty_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3624,
+          "height": 3280
+        },
+        {
+          "file": "hd/quota_empty_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3624,
+          "height": 3280
+        },
+        {
+          "file": "hd/quota_empty_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3624,
+          "height": 3280
+        },
+        {
+          "file": "hd/quota_empty_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3624,
+          "height": 3280
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "quota_low",
+      "name": "余额-数金皱眉",
+      "sourceFile": "gemini-余额-数金皱眉.webp",
+      "category": "quota",
+      "tags": [
+        "quota"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 612,
+      "frameHeight": 664,
+      "pivotX": 368,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": 2,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/quota_low_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3672,
+          "height": 3320
+        },
+        {
+          "file": "hd/quota_low_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3672,
+          "height": 3320
+        },
+        {
+          "file": "hd/quota_low_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3672,
+          "height": 3320
+        },
+        {
+          "file": "hd/quota_low_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3672,
+          "height": 3320
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "quota_critical",
+      "name": "余额-袋空如洗",
+      "sourceFile": "gemini-余额-袋空如洗.webp",
+      "category": "quota",
+      "tags": [
+        "quota"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 556,
+      "frameHeight": 636,
+      "pivotX": 302,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": 1,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/quota_critical_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3892,
+          "height": 3816
+        },
+        {
+          "file": "hd/quota_critical_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3892,
+          "height": 3816
+        },
+        {
+          "file": "hd/quota_critical_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3892,
+          "height": 3816
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "quota_high",
+      "name": "余额-金袋叮当",
+      "sourceFile": "gemini-余额-金袋叮当.webp",
+      "category": "quota",
+      "tags": [
+        "quota"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 516,
+      "frameHeight": 632,
+      "pivotX": 248,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": 4,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/quota_high_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3612,
+          "height": 3792
+        },
+        {
+          "file": "hd/quota_high_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3612,
+          "height": 3792
+        },
+        {
+          "file": "hd/quota_high_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3612,
+          "height": 3792
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "quota_normal",
+      "name": "余额-钱袋如常",
+      "sourceFile": "gemini-余额-钱袋如常.webp",
+      "category": "quota",
+      "tags": [
+        "quota"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 572,
+      "frameHeight": 628,
+      "pivotX": 328,
+      "pivotY": 616,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": 3,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/quota_normal_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4004,
+          "height": 3768
+        },
+        {
+          "file": "hd/quota_normal_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4004,
+          "height": 3768
+        },
+        {
+          "file": "hd/quota_normal_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4004,
+          "height": 3768
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "quota_full",
+      "name": "余额-钱袋满溢",
+      "sourceFile": "gemini-余额-钱袋满溢.webp",
+      "category": "quota",
+      "tags": [
+        "quota"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 720,
+      "frameHeight": 716,
+      "pivotX": 366,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": 5,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/quota_full_p0.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 24,
+          "width": 3600,
+          "height": 3580
+        },
+        {
+          "file": "hd/quota_full_p1.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 24,
+          "count": 24,
+          "width": 3600,
+          "height": 3580
+        },
+        {
+          "file": "hd/quota_full_p2.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 48,
+          "count": 24,
+          "width": 3600,
+          "height": 3580
+        },
+        {
+          "file": "hd/quota_full_p3.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 72,
+          "count": 24,
+          "width": 3600,
+          "height": 3580
+        },
+        {
+          "file": "hd/quota_full_p4.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 96,
+          "count": 24,
+          "width": 3600,
+          "height": 3580
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "meal_sneak_snack",
+      "name": "偷吃零食被抓住",
+      "sourceFile": "gemini-偷吃零食被抓住.webp",
+      "category": "meal",
+      "tags": [
+        "snack",
+        "afk_return",
+        "funny"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 492,
+      "frameHeight": 628,
+      "pivotX": 244,
+      "pivotY": 616,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/meal_sneak_snack_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3936,
+          "height": 3140
+        },
+        {
+          "file": "hd/meal_sneak_snack_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3936,
+          "height": 3140
+        },
+        {
+          "file": "hd/meal_sneak_snack_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3936,
+          "height": 3140
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "work_coding",
+      "name": "写代码",
+      "sourceFile": "gemini-写代码.webp",
+      "category": "work",
+      "tags": [
+        "work",
+        "ide",
+        "pomo"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 488,
+      "frameHeight": 636,
+      "pivotX": 240,
+      "pivotY": 624,
+      "loop": false,
+      "loopRange": [
+        16,
+        102
+      ],
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": "writing",
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/work_coding_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3904,
+          "height": 3180
+        },
+        {
+          "file": "hd/work_coding_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3904,
+          "height": 3180
+        },
+        {
+          "file": "hd/work_coding_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3904,
+          "height": 3180
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_spring_fu",
+      "name": "写福字",
+      "sourceFile": "gemini-写福字.webp",
+      "category": "festival",
+      "tags": [
+        "festival"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 516,
+      "frameHeight": 628,
+      "pivotX": 270,
+      "pivotY": 618,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "spring",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_spring_fu_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3612,
+          "height": 3768
+        },
+        {
+          "file": "hd/fest_spring_fu_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3612,
+          "height": 3768
+        },
+        {
+          "file": "hd/fest_spring_fu_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3612,
+          "height": 3768
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_magic_flower",
+      "name": "凭空生花",
+      "sourceFile": "gemini-凭空生花.webp",
+      "category": "talent",
+      "tags": [
+        "magic",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 740,
+      "frameHeight": 680,
+      "pivotX": 370,
+      "pivotY": 634,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_magic_flower_p0.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3700,
+          "height": 4080
+        },
+        {
+          "file": "hd/talent_magic_flower_p1.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3700,
+          "height": 4080
+        },
+        {
+          "file": "hd/talent_magic_flower_p2.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3700,
+          "height": 4080
+        },
+        {
+          "file": "hd/talent_magic_flower_p3.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3700,
+          "height": 4080
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_animals",
+      "name": "动物环绕",
+      "sourceFile": "gemini-动物环绕.webp",
+      "category": "talent",
+      "tags": [
+        "magic",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 892,
+      "frameHeight": 700,
+      "pivotX": 474,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_animals_p0.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 20,
+          "width": 3568,
+          "height": 3500
+        },
+        {
+          "file": "hd/talent_animals_p1.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 20,
+          "count": 20,
+          "width": 3568,
+          "height": 3500
+        },
+        {
+          "file": "hd/talent_animals_p2.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 20,
+          "width": 3568,
+          "height": 3500
+        },
+        {
+          "file": "hd/talent_animals_p3.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 20,
+          "width": 3568,
+          "height": 3500
+        },
+        {
+          "file": "hd/talent_animals_p4.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 20,
+          "width": 3568,
+          "height": 3500
+        },
+        {
+          "file": "hd/talent_animals_p5.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 100,
+          "count": 20,
+          "width": 3568,
+          "height": 3500
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_rubik",
+      "name": "原地专心玩魔方",
+      "sourceFile": "gemini-原地专心玩魔方.webp",
+      "category": "talent",
+      "tags": [
+        "toy",
+        "idle_show",
+        "afk"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 484,
+      "frameHeight": 624,
+      "pivotX": 244,
+      "pivotY": 612,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_rubik_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3872,
+          "height": 3120
+        },
+        {
+          "file": "hd/talent_rubik_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3872,
+          "height": 3120
+        },
+        {
+          "file": "hd/talent_rubik_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3872,
+          "height": 3120
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "routine_nap",
+      "name": "原地小憩沉眠",
+      "sourceFile": "gemini-原地小憩沉眠.webp",
+      "category": "routine",
+      "tags": [
+        "late_night",
+        "afk",
+        "sleep"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 532,
+      "frameHeight": 664,
+      "pivotX": 244,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": [
+        24,
+        96
+      ],
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 1,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": "late_night",
+      "sheets": [
+        {
+          "file": "hd/routine_nap_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3724,
+          "height": 3984
+        },
+        {
+          "file": "hd/routine_nap_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3724,
+          "height": 3984
+        },
+        {
+          "file": "hd/routine_nap_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3724,
+          "height": 3984
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "patrol_run",
+      "name": "原地左转奔跑",
+      "sourceFile": "gemini-原地左转奔跑.webp",
+      "category": "physics",
+      "tags": [
+        "patrol",
+        "move"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 640,
+      "frameHeight": 644,
+      "pivotX": 336,
+      "pivotY": 634,
+      "loop": false,
+      "loopRange": [
+        14,
+        104
+      ],
+      "canFlip": true,
+      "defaultFacing": "left",
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/patrol_run_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3840,
+          "height": 3220
+        },
+        {
+          "file": "hd/patrol_run_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3840,
+          "height": 3220
+        },
+        {
+          "file": "hd/patrol_run_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3840,
+          "height": 3220
+        },
+        {
+          "file": "hd/patrol_run_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3840,
+          "height": 3220
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "interact_knock_desk",
+      "name": "原地敲击桌面互动",
+      "sourceFile": "gemini-原地敲击桌面互动.webp",
+      "category": "physics",
+      "tags": [
+        "interact",
+        "attention",
+        "waiting"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 492,
+      "frameHeight": 624,
+      "pivotX": 248,
+      "pivotY": 614,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": "waiting",
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/interact_knock_desk_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3936,
+          "height": 3120
+        },
+        {
+          "file": "hd/interact_knock_desk_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3936,
+          "height": 3120
+        },
+        {
+          "file": "hd/interact_knock_desk_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3936,
+          "height": 3120
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "patrol_float",
+      "name": "原地漂浮踏步",
+      "sourceFile": "gemini-原地漂浮踏步.webp",
+      "category": "physics",
+      "tags": [
+        "patrol",
+        "move",
+        "float"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 488,
+      "frameHeight": 636,
+      "pivotX": 246,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": [
+        16,
+        102
+      ],
+      "canFlip": true,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/patrol_float_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3904,
+          "height": 3180
+        },
+        {
+          "file": "hd/patrol_float_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3904,
+          "height": 3180
+        },
+        {
+          "file": "hd/patrol_float_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3904,
+          "height": 3180
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "interact_jump_grab",
+      "name": "原地跳跃抓碎头顶物品",
+      "sourceFile": "gemini-原地跳跃抓碎头顶物品.webp",
+      "category": "physics",
+      "tags": [
+        "interact",
+        "playful"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 584,
+      "frameHeight": 680,
+      "pivotX": 306,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 3,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/interact_jump_grab_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4088,
+          "height": 4080
+        },
+        {
+          "file": "hd/interact_jump_grab_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4088,
+          "height": 4080
+        },
+        {
+          "file": "hd/interact_jump_grab_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4088,
+          "height": 4080
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_toy_car",
+      "name": "原地蹲下玩玩具汽车",
+      "sourceFile": "gemini-原地蹲下玩玩具汽车.webp",
+      "category": "talent",
+      "tags": [
+        "toy",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 536,
+      "frameHeight": 652,
+      "pivotX": 284,
+      "pivotY": 616,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 3,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_toy_car_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3752,
+          "height": 3912
+        },
+        {
+          "file": "hd/talent_toy_car_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3752,
+          "height": 3912
+        },
+        {
+          "file": "hd/talent_toy_car_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3752,
+          "height": 3912
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "land_squash",
+      "name": "原地重力下蹲压缩",
+      "sourceFile": "gemini-原地重力下蹲压缩.webp",
+      "category": "physics",
+      "tags": [
+        "land"
+      ],
+      "fps": 30,
+      "frameCount": 120,
+      "frameWidth": 540,
+      "frameHeight": 660,
+      "pivotX": 276,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/land_squash_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3780,
+          "height": 3960
+        },
+        {
+          "file": "hd/land_squash_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3780,
+          "height": 3960
+        },
+        {
+          "file": "hd/land_squash_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3780,
+          "height": 3960
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_magic_dove",
+      "name": "变鸽子",
+      "sourceFile": "gemini-变鸽子.webp",
+      "category": "talent",
+      "tags": [
+        "magic",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 1032,
+      "frameHeight": 720,
+      "pivotX": 402,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_magic_dove_p0.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 15,
+          "width": 3096,
+          "height": 3600
+        },
+        {
+          "file": "hd/talent_magic_dove_p1.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 15,
+          "count": 15,
+          "width": 3096,
+          "height": 3600
+        },
+        {
+          "file": "hd/talent_magic_dove_p2.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 15,
+          "width": 3096,
+          "height": 3600
+        },
+        {
+          "file": "hd/talent_magic_dove_p3.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 45,
+          "count": 15,
+          "width": 3096,
+          "height": 3600
+        },
+        {
+          "file": "hd/talent_magic_dove_p4.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 15,
+          "width": 3096,
+          "height": 3600
+        },
+        {
+          "file": "hd/talent_magic_dove_p5.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 75,
+          "count": 15,
+          "width": 3096,
+          "height": 3600
+        },
+        {
+          "file": "hd/talent_magic_dove_p6.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 15,
+          "width": 3096,
+          "height": 3600
+        },
+        {
+          "file": "hd/talent_magic_dove_p7.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 105,
+          "count": 15,
+          "width": 3096,
+          "height": 3600
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_dance_cute",
+      "name": "可爱宅舞",
+      "sourceFile": "gemini-可爱宅舞.webp",
+      "category": "talent",
+      "tags": [
+        "dance",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 508,
+      "frameHeight": 640,
+      "pivotX": 256,
+      "pivotY": 630,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_dance_cute_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4064,
+          "height": 3200
+        },
+        {
+          "file": "hd/talent_dance_cute_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4064,
+          "height": 3200
+        },
+        {
+          "file": "hd/talent_dance_cute_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4064,
+          "height": 3200
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "work_eat_token",
+      "name": "吃Token",
+      "sourceFile": "gemini-吃Token.webp",
+      "category": "work",
+      "tags": [
+        "work",
+        "ai",
+        "token"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 672,
+      "frameHeight": 632,
+      "pivotX": 376,
+      "pivotY": 622,
+      "loop": false,
+      "loopRange": [
+        18,
+        100
+      ],
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 1,
+      "workState": "eating_token",
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/work_eat_token_p0.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3360,
+          "height": 3792
+        },
+        {
+          "file": "hd/work_eat_token_p1.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3360,
+          "height": 3792
+        },
+        {
+          "file": "hd/work_eat_token_p2.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3360,
+          "height": 3792
+        },
+        {
+          "file": "hd/work_eat_token_p3.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3360,
+          "height": 3792
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "meal_icecream",
+      "name": "吃冰淇淋融化",
+      "sourceFile": "gemini-吃冰淇淋融化.webp",
+      "category": "meal",
+      "tags": [
+        "snack",
+        "summer",
+        "funny"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 560,
+      "frameHeight": 632,
+      "pivotX": 314,
+      "pivotY": 622,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": "summer",
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/meal_icecream_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3920,
+          "height": 3792
+        },
+        {
+          "file": "hd/meal_icecream_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3920,
+          "height": 3792
+        },
+        {
+          "file": "hd/meal_icecream_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3920,
+          "height": 3792
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "meal_lunch",
+      "name": "吃午餐",
+      "sourceFile": "gemini-吃午餐.webp",
+      "category": "meal",
+      "tags": [
+        "lunch",
+        "meal"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 488,
+      "frameHeight": 632,
+      "pivotX": 244,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": "lunch",
+      "sheets": [
+        {
+          "file": "hd/meal_lunch_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3904,
+          "height": 3160
+        },
+        {
+          "file": "hd/meal_lunch_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3904,
+          "height": 3160
+        },
+        {
+          "file": "hd/meal_lunch_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3904,
+          "height": 3160
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "meal_crab",
+      "name": "吃大闸蟹",
+      "sourceFile": "gemini-吃大闸蟹.webp",
+      "category": "meal",
+      "tags": [
+        "dinner",
+        "autumn",
+        "feast"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 756,
+      "frameHeight": 720,
+      "pivotX": 366,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": "autumn",
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/meal_crab_p0.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 24,
+          "width": 3780,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_crab_p1.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 24,
+          "count": 24,
+          "width": 3780,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_crab_p2.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 48,
+          "count": 24,
+          "width": 3780,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_crab_p3.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 72,
+          "count": 24,
+          "width": 3780,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_crab_p4.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 96,
+          "count": 24,
+          "width": 3780,
+          "height": 3600
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_niangao",
+      "name": "吃年糕",
+      "sourceFile": "gemini-吃年糕.webp",
+      "category": "festival",
+      "tags": [
+        "festival",
+        "meal"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 588,
+      "frameHeight": 648,
+      "pivotX": 306,
+      "pivotY": 638,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "spring",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_niangao_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3528,
+          "height": 3240
+        },
+        {
+          "file": "hd/fest_niangao_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3528,
+          "height": 3240
+        },
+        {
+          "file": "hd/fest_niangao_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3528,
+          "height": 3240
+        },
+        {
+          "file": "hd/fest_niangao_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3528,
+          "height": 3240
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "meal_breakfast",
+      "name": "吃早餐",
+      "sourceFile": "gemini-吃早餐.webp",
+      "category": "meal",
+      "tags": [
+        "morning",
+        "meal"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 484,
+      "frameHeight": 628,
+      "pivotX": 242,
+      "pivotY": 616,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": "breakfast",
+      "sheets": [
+        {
+          "file": "hd/meal_breakfast_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3872,
+          "height": 3140
+        },
+        {
+          "file": "hd/meal_breakfast_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3872,
+          "height": 3140
+        },
+        {
+          "file": "hd/meal_breakfast_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3872,
+          "height": 3140
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "meal_dinner",
+      "name": "吃晚餐",
+      "sourceFile": "gemini-吃晚餐.webp",
+      "category": "meal",
+      "tags": [
+        "dinner",
+        "meal"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 708,
+      "frameHeight": 632,
+      "pivotX": 356,
+      "pivotY": 622,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": "dinner",
+      "sheets": [
+        {
+          "file": "hd/meal_dinner_p0.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3540,
+          "height": 3792
+        },
+        {
+          "file": "hd/meal_dinner_p1.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3540,
+          "height": 3792
+        },
+        {
+          "file": "hd/meal_dinner_p2.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3540,
+          "height": 3792
+        },
+        {
+          "file": "hd/meal_dinner_p3.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3540,
+          "height": 3792
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_tangyuan",
+      "name": "吃汤圆",
+      "sourceFile": "gemini-吃汤圆.webp",
+      "category": "festival",
+      "tags": [
+        "festival",
+        "meal"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 520,
+      "frameHeight": 628,
+      "pivotX": 270,
+      "pivotY": 618,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "lantern",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_tangyuan_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3640,
+          "height": 3768
+        },
+        {
+          "file": "hd/fest_tangyuan_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3640,
+          "height": 3768
+        },
+        {
+          "file": "hd/fest_tangyuan_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3640,
+          "height": 3768
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "meal_rice",
+      "name": "吃白饭",
+      "sourceFile": "gemini-吃白饭.webp",
+      "category": "meal",
+      "tags": [
+        "lunch",
+        "dinner",
+        "meal",
+        "poor_joke"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 512,
+      "frameHeight": 636,
+      "pivotX": 258,
+      "pivotY": 624,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 1,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": "meal",
+      "sheets": [
+        {
+          "file": "hd/meal_rice_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4096,
+          "height": 3180
+        },
+        {
+          "file": "hd/meal_rice_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4096,
+          "height": 3180
+        },
+        {
+          "file": "hd/meal_rice_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4096,
+          "height": 3180
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_zongzi",
+      "name": "吃粽子",
+      "sourceFile": "gemini-吃粽子.webp",
+      "category": "festival",
+      "tags": [
+        "festival",
+        "meal"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 576,
+      "frameHeight": 664,
+      "pivotX": 292,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "dragonboat",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_zongzi_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4032,
+          "height": 3984
+        },
+        {
+          "file": "hd/fest_zongzi_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4032,
+          "height": 3984
+        },
+        {
+          "file": "hd/fest_zongzi_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4032,
+          "height": 3984
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "meal_tanghulu",
+      "name": "吃糖葫芦",
+      "sourceFile": "gemini-吃糖葫芦.webp",
+      "category": "meal",
+      "tags": [
+        "snack",
+        "winter"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 600,
+      "frameHeight": 648,
+      "pivotX": 352,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": "winter",
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/meal_tanghulu_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3600,
+          "height": 3240
+        },
+        {
+          "file": "hd/meal_tanghulu_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3600,
+          "height": 3240
+        },
+        {
+          "file": "hd/meal_tanghulu_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3600,
+          "height": 3240
+        },
+        {
+          "file": "hd/meal_tanghulu_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3600,
+          "height": 3240
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_laba",
+      "name": "吃腊八粥",
+      "sourceFile": "gemini-吃腊八粥.webp",
+      "category": "festival",
+      "tags": [
+        "festival",
+        "meal"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 492,
+      "frameHeight": 664,
+      "pivotX": 244,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "laba",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_laba_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3936,
+          "height": 3320
+        },
+        {
+          "file": "hd/fest_laba_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3936,
+          "height": 3320
+        },
+        {
+          "file": "hd/fest_laba_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3936,
+          "height": 3320
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "meal_watermelon",
+      "name": "吃西瓜",
+      "sourceFile": "gemini-吃西瓜.webp",
+      "category": "meal",
+      "tags": [
+        "snack",
+        "summer"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 820,
+      "frameHeight": 720,
+      "pivotX": 406,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": "summer",
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/meal_watermelon_p0.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 20,
+          "width": 3280,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_watermelon_p1.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 20,
+          "count": 20,
+          "width": 3280,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_watermelon_p2.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 20,
+          "width": 3280,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_watermelon_p3.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 20,
+          "width": 3280,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_watermelon_p4.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 20,
+          "width": 3280,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_watermelon_p5.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 100,
+          "count": 20,
+          "width": 3280,
+          "height": 3600
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_chongyang_cake",
+      "name": "吃重阳糕",
+      "sourceFile": "gemini-吃重阳糕.webp",
+      "category": "festival",
+      "tags": [
+        "festival",
+        "meal"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 516,
+      "frameHeight": 644,
+      "pivotX": 262,
+      "pivotY": 634,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "chongyang",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_chongyang_cake_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3612,
+          "height": 3864
+        },
+        {
+          "file": "hd/fest_chongyang_cake_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3612,
+          "height": 3864
+        },
+        {
+          "file": "hd/fest_chongyang_cake_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3612,
+          "height": 3864
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_birthday_noodle",
+      "name": "吃长寿面",
+      "sourceFile": "gemini-吃长寿面.webp",
+      "category": "festival",
+      "tags": [
+        "birthday",
+        "meal"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 632,
+      "frameHeight": 664,
+      "pivotX": 386,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "birthday",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_birthday_noodle_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3792,
+          "height": 3320
+        },
+        {
+          "file": "hd/fest_birthday_noodle_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3792,
+          "height": 3320
+        },
+        {
+          "file": "hd/fest_birthday_noodle_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3792,
+          "height": 3320
+        },
+        {
+          "file": "hd/fest_birthday_noodle_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3792,
+          "height": 3320
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_qingtuan",
+      "name": "吃青团",
+      "sourceFile": "gemini-吃青团.webp",
+      "category": "festival",
+      "tags": [
+        "festival",
+        "spring_season"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 612,
+      "frameHeight": 632,
+      "pivotX": 308,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "qingming",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_qingtuan_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3672,
+          "height": 3160
+        },
+        {
+          "file": "hd/fest_qingtuan_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3672,
+          "height": 3160
+        },
+        {
+          "file": "hd/fest_qingtuan_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3672,
+          "height": 3160
+        },
+        {
+          "file": "hd/fest_qingtuan_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3672,
+          "height": 3160
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_dumpling",
+      "name": "吃饺子",
+      "sourceFile": "gemini-吃饺子.webp",
+      "category": "festival",
+      "tags": [
+        "festival",
+        "meal"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 496,
+      "frameHeight": 640,
+      "pivotX": 248,
+      "pivotY": 628,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 1,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "spring",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_dumpling_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3968,
+          "height": 3200
+        },
+        {
+          "file": "hd/fest_dumpling_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3968,
+          "height": 3200
+        },
+        {
+          "file": "hd/fest_dumpling_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3968,
+          "height": 3200
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_balloon",
+      "name": "吹气球",
+      "sourceFile": "gemini-吹气球.webp",
+      "category": "talent",
+      "tags": [
+        "toy",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 784,
+      "frameHeight": 700,
+      "pivotX": 412,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 3,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_balloon_p0.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 24,
+          "width": 3920,
+          "height": 3500
+        },
+        {
+          "file": "hd/talent_balloon_p1.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 24,
+          "count": 24,
+          "width": 3920,
+          "height": 3500
+        },
+        {
+          "file": "hd/talent_balloon_p2.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 48,
+          "count": 24,
+          "width": 3920,
+          "height": 3500
+        },
+        {
+          "file": "hd/talent_balloon_p3.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 72,
+          "count": 24,
+          "width": 3920,
+          "height": 3500
+        },
+        {
+          "file": "hd/talent_balloon_p4.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 96,
+          "count": 24,
+          "width": 3920,
+          "height": 3500
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "routine_yawn",
+      "name": "哈欠连天",
+      "sourceFile": "gemini-哈欠连天.webp",
+      "category": "routine",
+      "tags": [
+        "afternoon",
+        "late_night",
+        "afk"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 560,
+      "frameHeight": 636,
+      "pivotX": 284,
+      "pivotY": 626,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": "afternoon",
+      "sheets": [
+        {
+          "file": "hd/routine_yawn_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3920,
+          "height": 3816
+        },
+        {
+          "file": "hd/routine_yawn_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3920,
+          "height": 3816
+        },
+        {
+          "file": "hd/routine_yawn_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3920,
+          "height": 3816
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_bubbles",
+      "name": "嘟嘴吹泡泡特效",
+      "sourceFile": "gemini-嘟嘴吹泡泡特效.webp",
+      "category": "talent",
+      "tags": [
+        "magic",
+        "playful",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 552,
+      "frameHeight": 720,
+      "pivotX": 310,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_bubbles_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3312,
+          "height": 3600
+        },
+        {
+          "file": "hd/talent_bubbles_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3312,
+          "height": 3600
+        },
+        {
+          "file": "hd/talent_bubbles_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3312,
+          "height": 3600
+        },
+        {
+          "file": "hd/talent_bubbles_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3312,
+          "height": 3600
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "season_winter_snowman",
+      "name": "堆雪人",
+      "sourceFile": "gemini-堆雪人.webp",
+      "category": "season",
+      "tags": [
+        "season",
+        "playful"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 700,
+      "frameHeight": 720,
+      "pivotX": 338,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": "winter",
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/season_winter_snowman_p0.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 24,
+          "width": 3500,
+          "height": 3600
+        },
+        {
+          "file": "hd/season_winter_snowman_p1.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 24,
+          "count": 24,
+          "width": 3500,
+          "height": 3600
+        },
+        {
+          "file": "hd/season_winter_snowman_p2.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 48,
+          "count": 24,
+          "width": 3500,
+          "height": 3600
+        },
+        {
+          "file": "hd/season_winter_snowman_p3.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 72,
+          "count": 24,
+          "width": 3500,
+          "height": 3600
+        },
+        {
+          "file": "hd/season_winter_snowman_p4.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 96,
+          "count": 24,
+          "width": 3500,
+          "height": 3600
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "meal_snack",
+      "name": "大口吃零食",
+      "sourceFile": "gemini-大口吃零食.webp",
+      "category": "meal",
+      "tags": [
+        "snack",
+        "afternoon"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 964,
+      "frameHeight": 720,
+      "pivotX": 482,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 3,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/meal_snack_p0.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 20,
+          "width": 3856,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_snack_p1.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 20,
+          "count": 20,
+          "width": 3856,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_snack_p2.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 20,
+          "width": 3856,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_snack_p3.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 20,
+          "width": 3856,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_snack_p4.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 20,
+          "width": 3856,
+          "height": 3600
+        },
+        {
+          "file": "hd/meal_snack_p5.webp",
+          "cols": 4,
+          "rows": 5,
+          "startFrame": 100,
+          "count": 20,
+          "width": 3856,
+          "height": 3600
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "showcase_spin360",
+      "name": "小幅度原地360度旋转展示",
+      "sourceFile": "gemini-小幅度原地360度旋转展示.webp",
+      "category": "core",
+      "tags": [
+        "showcase",
+        "greet"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 572,
+      "frameHeight": 664,
+      "pivotX": 280,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/showcase_spin360_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4004,
+          "height": 3984
+        },
+        {
+          "file": "hd/showcase_spin360_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4004,
+          "height": 3984
+        },
+        {
+          "file": "hd/showcase_spin360_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4004,
+          "height": 3984
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_violin",
+      "name": "小提琴演奏",
+      "sourceFile": "gemini-小提琴演奏.webp",
+      "category": "talent",
+      "tags": [
+        "music",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 532,
+      "frameHeight": 628,
+      "pivotX": 256,
+      "pivotY": 618,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_violin_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3724,
+          "height": 3768
+        },
+        {
+          "file": "hd/talent_violin_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3724,
+          "height": 3768
+        },
+        {
+          "file": "hd/talent_violin_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3724,
+          "height": 3768
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "work_pacing",
+      "name": "工作状态-原地踱步张望",
+      "sourceFile": "gemini-工作状态-原地踱步张望.webp",
+      "category": "work",
+      "tags": [
+        "work",
+        "ai",
+        "searching"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 496,
+      "frameHeight": 644,
+      "pivotX": 250,
+      "pivotY": 632,
+      "loop": false,
+      "loopRange": [
+        16,
+        102
+      ],
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 1,
+      "workState": "searching",
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/work_pacing_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3968,
+          "height": 3220
+        },
+        {
+          "file": "hd/work_pacing_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3968,
+          "height": 3220
+        },
+        {
+          "file": "hd/work_pacing_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3968,
+          "height": 3220
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "work_busy",
+      "name": "工作状态-忙碌点按",
+      "sourceFile": "gemini-工作状态-忙碌点按.webp",
+      "category": "work",
+      "tags": [
+        "work",
+        "ai"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 668,
+      "frameHeight": 640,
+      "pivotX": 324,
+      "pivotY": 628,
+      "loop": false,
+      "loopRange": [
+        14,
+        104
+      ],
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": "busy",
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/work_busy_p0.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3340,
+          "height": 3840
+        },
+        {
+          "file": "hd/work_busy_p1.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3340,
+          "height": 3840
+        },
+        {
+          "file": "hd/work_busy_p2.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3340,
+          "height": 3840
+        },
+        {
+          "file": "hd/work_busy_p3.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3340,
+          "height": 3840
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "work_thinking",
+      "name": "工作状态-思考冒泡",
+      "sourceFile": "gemini-工作状态-思考冒泡.webp",
+      "category": "work",
+      "tags": [
+        "work",
+        "ai"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 656,
+      "frameHeight": 624,
+      "pivotX": 378,
+      "pivotY": 614,
+      "loop": false,
+      "loopRange": [
+        16,
+        102
+      ],
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": "thinking",
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/work_thinking_p0.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3280,
+          "height": 3744
+        },
+        {
+          "file": "hd/work_thinking_p1.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3280,
+          "height": 3744
+        },
+        {
+          "file": "hd/work_thinking_p2.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3280,
+          "height": 3744
+        },
+        {
+          "file": "hd/work_thinking_p3.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3280,
+          "height": 3744
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "work_archiving",
+      "name": "工作状态-清点归档",
+      "sourceFile": "gemini-工作状态-清点归档.webp",
+      "category": "work",
+      "tags": [
+        "work",
+        "ai"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 504,
+      "frameHeight": 632,
+      "pivotX": 244,
+      "pivotY": 622,
+      "loop": false,
+      "loopRange": [
+        16,
+        102
+      ],
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": "archiving",
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/work_archiving_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4032,
+          "height": 3160
+        },
+        {
+          "file": "hd/work_archiving_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4032,
+          "height": 3160
+        },
+        {
+          "file": "hd/work_archiving_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4032,
+          "height": 3160
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "work_celebrate",
+      "name": "工作状态-雀跃庆祝",
+      "sourceFile": "gemini-工作状态-雀跃庆祝.webp",
+      "category": "work",
+      "tags": [
+        "work",
+        "ai",
+        "done",
+        "pomo_done"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 560,
+      "frameHeight": 664,
+      "pivotX": 282,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": "celebrate",
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/work_celebrate_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3920,
+          "height": 3984
+        },
+        {
+          "file": "hd/work_celebrate_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3920,
+          "height": 3984
+        },
+        {
+          "file": "hd/work_celebrate_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3920,
+          "height": 3984
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "idle_breathe",
+      "name": "待机呼吸休闲",
+      "sourceFile": "gemini-待机呼吸休闲.webp",
+      "category": "core",
+      "tags": [
+        "idle",
+        "default"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 492,
+      "frameHeight": 628,
+      "pivotX": 240,
+      "pivotY": 616,
+      "loop": true,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/idle_breathe_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 2952,
+          "height": 3140
+        },
+        {
+          "file": "hd/idle_breathe_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 2952,
+          "height": 3140
+        },
+        {
+          "file": "hd/idle_breathe_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 2952,
+          "height": 3140
+        },
+        {
+          "file": "hd/idle_breathe_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 2952,
+          "height": 3140
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_hum",
+      "name": "悠闲哼歌",
+      "sourceFile": "gemini-悠闲哼歌.webp",
+      "category": "talent",
+      "tags": [
+        "music",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 696,
+      "frameHeight": 664,
+      "pivotX": 346,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_hum_p0.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3480,
+          "height": 3984
+        },
+        {
+          "file": "hd/talent_hum_p1.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3480,
+          "height": 3984
+        },
+        {
+          "file": "hd/talent_hum_p2.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3480,
+          "height": 3984
+        },
+        {
+          "file": "hd/talent_hum_p3.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3480,
+          "height": 3984
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_magic_cards",
+      "name": "扑克魔术",
+      "sourceFile": "gemini-扑克魔术.webp",
+      "category": "talent",
+      "tags": [
+        "magic",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 596,
+      "frameHeight": 632,
+      "pivotX": 340,
+      "pivotY": 622,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_magic_cards_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3576,
+          "height": 3160
+        },
+        {
+          "file": "hd/talent_magic_cards_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3576,
+          "height": 3160
+        },
+        {
+          "file": "hd/talent_magic_cards_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3576,
+          "height": 3160
+        },
+        {
+          "file": "hd/talent_magic_cards_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3576,
+          "height": 3160
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "routine_doze_wake",
+      "name": "打瞌睡被惊醒",
+      "sourceFile": "gemini-打瞌睡被惊醒.webp",
+      "category": "routine",
+      "tags": [
+        "afternoon",
+        "late_night",
+        "afk_return"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 552,
+      "frameHeight": 660,
+      "pivotX": 278,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": "afternoon",
+      "sheets": [
+        {
+          "file": "hd/routine_doze_wake_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3864,
+          "height": 3960
+        },
+        {
+          "file": "hd/routine_doze_wake_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3864,
+          "height": 3960
+        },
+        {
+          "file": "hd/routine_doze_wake_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3864,
+          "height": 3960
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_top",
+      "name": "抽陀螺",
+      "sourceFile": "gemini-抽陀螺.webp",
+      "category": "talent",
+      "tags": [
+        "toy",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 624,
+      "frameHeight": 648,
+      "pivotX": 372,
+      "pivotY": 616,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 3,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_top_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3744,
+          "height": 3240
+        },
+        {
+          "file": "hd/talent_top_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3744,
+          "height": 3240
+        },
+        {
+          "file": "hd/talent_top_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3744,
+          "height": 3240
+        },
+        {
+          "file": "hd/talent_top_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3744,
+          "height": 3240
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_gift",
+      "name": "拆礼物",
+      "sourceFile": "gemini-拆礼物.webp",
+      "category": "festival",
+      "tags": [
+        "birthday",
+        "christmas",
+        "celebrate"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 580,
+      "frameHeight": 656,
+      "pivotX": 312,
+      "pivotY": 630,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 1,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "christmas",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_gift_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4060,
+          "height": 3936
+        },
+        {
+          "file": "hd/fest_gift_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4060,
+          "height": 3936
+        },
+        {
+          "file": "hd/fest_gift_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4060,
+          "height": 3936
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_chongyang_flower",
+      "name": "插茱萸赏菊",
+      "sourceFile": "gemini-插茱萸赏菊.webp",
+      "category": "festival",
+      "tags": [
+        "festival"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 544,
+      "frameHeight": 664,
+      "pivotX": 298,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "chongyang",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_chongyang_flower_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3808,
+          "height": 3984
+        },
+        {
+          "file": "hd/fest_chongyang_flower_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3808,
+          "height": 3984
+        },
+        {
+          "file": "hd/fest_chongyang_flower_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3808,
+          "height": 3984
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "season_summer_fan",
+      "name": "摇扇纳凉",
+      "sourceFile": "gemini-摇扇纳凉.webp",
+      "category": "season",
+      "tags": [
+        "season"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 636,
+      "frameHeight": 628,
+      "pivotX": 322,
+      "pivotY": 618,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": "summer",
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/season_summer_fan_p0.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3180,
+          "height": 3768
+        },
+        {
+          "file": "hd/season_summer_fan_p1.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3180,
+          "height": 3768
+        },
+        {
+          "file": "hd/season_summer_fan_p2.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3180,
+          "height": 3768
+        },
+        {
+          "file": "hd/season_summer_fan_p3.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3180,
+          "height": 3768
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_spring_redpacket",
+      "name": "收红包",
+      "sourceFile": "gemini-收红包.webp",
+      "category": "festival",
+      "tags": [
+        "festival"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 496,
+      "frameHeight": 664,
+      "pivotX": 246,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "spring",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_spring_redpacket_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3968,
+          "height": 3320
+        },
+        {
+          "file": "hd/fest_spring_redpacket_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3968,
+          "height": 3320
+        },
+        {
+          "file": "hd/fest_spring_redpacket_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3968,
+          "height": 3320
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_sky_lantern",
+      "name": "放孔明灯",
+      "sourceFile": "gemini-放孔明灯.webp",
+      "category": "festival",
+      "tags": [
+        "festival"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 488,
+      "frameHeight": 684,
+      "pivotX": 248,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "lantern",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_sky_lantern_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3904,
+          "height": 3420
+        },
+        {
+          "file": "hd/fest_sky_lantern_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3904,
+          "height": 3420
+        },
+        {
+          "file": "hd/fest_sky_lantern_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3904,
+          "height": 3420
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_sky_lantern_v2",
+      "name": "放孔明灯v2",
+      "sourceFile": "gemini-放孔明灯v2.webp",
+      "category": "festival",
+      "tags": [
+        "festival",
+        "variant"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 492,
+      "frameHeight": 720,
+      "pivotX": 246,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "lantern",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_sky_lantern_v2_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3936,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_sky_lantern_v2_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3936,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_sky_lantern_v2_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3936,
+          "height": 3600
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_river_lantern_v2",
+      "name": "放河灯v2",
+      "sourceFile": "gemini-放河灯v2.webp",
+      "category": "festival",
+      "tags": [
+        "festival"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 860,
+      "frameHeight": 652,
+      "pivotX": 436,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "zhongyuan",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_river_lantern_v2_p0.webp",
+          "cols": 4,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 24,
+          "width": 3440,
+          "height": 3912
+        },
+        {
+          "file": "hd/fest_river_lantern_v2_p1.webp",
+          "cols": 4,
+          "rows": 6,
+          "startFrame": 24,
+          "count": 24,
+          "width": 3440,
+          "height": 3912
+        },
+        {
+          "file": "hd/fest_river_lantern_v2_p2.webp",
+          "cols": 4,
+          "rows": 6,
+          "startFrame": 48,
+          "count": 24,
+          "width": 3440,
+          "height": 3912
+        },
+        {
+          "file": "hd/fest_river_lantern_v2_p3.webp",
+          "cols": 4,
+          "rows": 6,
+          "startFrame": 72,
+          "count": 24,
+          "width": 3440,
+          "height": 3912
+        },
+        {
+          "file": "hd/fest_river_lantern_v2_p4.webp",
+          "cols": 4,
+          "rows": 6,
+          "startFrame": 96,
+          "count": 24,
+          "width": 3440,
+          "height": 3912
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_river_lantern_v3",
+      "name": "放河灯v3",
+      "sourceFile": "gemini-放河灯v3.webp",
+      "category": "festival",
+      "tags": [
+        "festival",
+        "variant"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 620,
+      "frameHeight": 664,
+      "pivotX": 374,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "zhongyuan",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_river_lantern_v3_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3720,
+          "height": 3320
+        },
+        {
+          "file": "hd/fest_river_lantern_v3_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3720,
+          "height": 3320
+        },
+        {
+          "file": "hd/fest_river_lantern_v3_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3720,
+          "height": 3320
+        },
+        {
+          "file": "hd/fest_river_lantern_v3_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3720,
+          "height": 3320
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_fireworks",
+      "name": "放烟花",
+      "sourceFile": "gemini-放烟花.webp",
+      "category": "festival",
+      "tags": [
+        "festival",
+        "celebrate"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 1108,
+      "frameHeight": 720,
+      "pivotX": 570,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 1,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "spring",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_fireworks_p0.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 15,
+          "width": 3324,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_fireworks_p1.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 15,
+          "count": 15,
+          "width": 3324,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_fireworks_p2.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 15,
+          "width": 3324,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_fireworks_p3.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 45,
+          "count": 15,
+          "width": 3324,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_fireworks_p4.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 15,
+          "width": 3324,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_fireworks_p5.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 75,
+          "count": 15,
+          "width": 3324,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_fireworks_p6.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 15,
+          "width": 3324,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_fireworks_p7.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 105,
+          "count": 15,
+          "width": 3324,
+          "height": 3600
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_kite",
+      "name": "放风筝",
+      "sourceFile": "gemini-放风筝.webp",
+      "category": "festival",
+      "tags": [
+        "festival",
+        "spring_season"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 744,
+      "frameHeight": 660,
+      "pivotX": 386,
+      "pivotY": 642,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "qingming",
+      "season": "spring",
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_kite_p0.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3720,
+          "height": 3960
+        },
+        {
+          "file": "hd/fest_kite_p1.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3720,
+          "height": 3960
+        },
+        {
+          "file": "hd/fest_kite_p2.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3720,
+          "height": 3960
+        },
+        {
+          "file": "hd/fest_kite_p3.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3720,
+          "height": 3960
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "showcase_outfit",
+      "name": "整体换装试色",
+      "sourceFile": "gemini-整体换装试色.webp",
+      "category": "core",
+      "tags": [
+        "showcase",
+        "theme"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 552,
+      "frameHeight": 632,
+      "pivotX": 288,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/showcase_outfit_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3864,
+          "height": 3792
+        },
+        {
+          "file": "hd/showcase_outfit_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3864,
+          "height": 3792
+        },
+        {
+          "file": "hd/showcase_outfit_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3864,
+          "height": 3792
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_star_spirit",
+      "name": "星星精灵现世",
+      "sourceFile": "gemini-星星精灵现世.webp",
+      "category": "talent",
+      "tags": [
+        "magic",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 744,
+      "frameHeight": 708,
+      "pivotX": 396,
+      "pivotY": 632,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_star_spirit_p0.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 24,
+          "width": 3720,
+          "height": 3540
+        },
+        {
+          "file": "hd/talent_star_spirit_p1.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 24,
+          "count": 24,
+          "width": 3720,
+          "height": 3540
+        },
+        {
+          "file": "hd/talent_star_spirit_p2.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 48,
+          "count": 24,
+          "width": 3720,
+          "height": 3540
+        },
+        {
+          "file": "hd/talent_star_spirit_p3.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 72,
+          "count": 24,
+          "width": 3720,
+          "height": 3540
+        },
+        {
+          "file": "hd/talent_star_spirit_p4.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 96,
+          "count": 24,
+          "width": 3720,
+          "height": 3540
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "meal_what_to_eat",
+      "name": "是啊，吃什么",
+      "sourceFile": "gemini-是啊，吃什么.webp",
+      "category": "meal",
+      "tags": [
+        "lunch",
+        "dinner",
+        "meal_ask"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 796,
+      "frameHeight": 656,
+      "pivotX": 410,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 1,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": "meal",
+      "sheets": [
+        {
+          "file": "hd/meal_what_to_eat_p0.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3980,
+          "height": 3936
+        },
+        {
+          "file": "hd/meal_what_to_eat_p1.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3980,
+          "height": 3936
+        },
+        {
+          "file": "hd/meal_what_to_eat_p2.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3980,
+          "height": 3936
+        },
+        {
+          "file": "hd/meal_what_to_eat_p3.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3980,
+          "height": 3936
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "routine_brush_teeth",
+      "name": "晨间刷牙",
+      "sourceFile": "gemini-晨间刷牙.webp",
+      "category": "routine",
+      "tags": [
+        "morning"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 484,
+      "frameHeight": 628,
+      "pivotX": 244,
+      "pivotY": 618,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 1,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": "morning",
+      "sheets": [
+        {
+          "file": "hd/routine_brush_teeth_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3872,
+          "height": 3140
+        },
+        {
+          "file": "hd/routine_brush_teeth_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3872,
+          "height": 3140
+        },
+        {
+          "file": "hd/routine_brush_teeth_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3872,
+          "height": 3140
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "meal_hotpot",
+      "name": "涮火锅",
+      "sourceFile": "gemini-涮火锅.webp",
+      "category": "meal",
+      "tags": [
+        "dinner",
+        "winter",
+        "feast"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 672,
+      "frameHeight": 632,
+      "pivotX": 344,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": "winter",
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/meal_hotpot_p0.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3360,
+          "height": 3792
+        },
+        {
+          "file": "hd/meal_hotpot_p1.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3360,
+          "height": 3792
+        },
+        {
+          "file": "hd/meal_hotpot_p2.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3360,
+          "height": 3792
+        },
+        {
+          "file": "hd/meal_hotpot_p3.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3360,
+          "height": 3792
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "work_deep_think",
+      "name": "深度思考碎碎念",
+      "sourceFile": "gemini-深度思考碎碎念.webp",
+      "category": "work",
+      "tags": [
+        "work",
+        "ai",
+        "mutter"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 968,
+      "frameHeight": 632,
+      "pivotX": 472,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": [
+        16,
+        102
+      ],
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 1,
+      "workState": "thinking",
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/work_deep_think_p0.webp",
+          "cols": 4,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 24,
+          "width": 3872,
+          "height": 3792
+        },
+        {
+          "file": "hd/work_deep_think_p1.webp",
+          "cols": 4,
+          "rows": 6,
+          "startFrame": 24,
+          "count": 24,
+          "width": 3872,
+          "height": 3792
+        },
+        {
+          "file": "hd/work_deep_think_p2.webp",
+          "cols": 4,
+          "rows": 6,
+          "startFrame": 48,
+          "count": 24,
+          "width": 3872,
+          "height": 3792
+        },
+        {
+          "file": "hd/work_deep_think_p3.webp",
+          "cols": 4,
+          "rows": 6,
+          "startFrame": 72,
+          "count": 24,
+          "width": 3872,
+          "height": 3792
+        },
+        {
+          "file": "hd/work_deep_think_p4.webp",
+          "cols": 4,
+          "rows": 6,
+          "startFrame": 96,
+          "count": 24,
+          "width": 3872,
+          "height": 3792
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "click_tsundere",
+      "name": "点击回应-傲娇生气",
+      "sourceFile": "gemini-点击回应-傲娇生气.webp",
+      "category": "click",
+      "tags": [
+        "click",
+        "combo_4",
+        "angry"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 488,
+      "frameHeight": 632,
+      "pivotX": 246,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/click_tsundere_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3904,
+          "height": 3160
+        },
+        {
+          "file": "hd/click_tsundere_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3904,
+          "height": 3160
+        },
+        {
+          "file": "hd/click_tsundere_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3904,
+          "height": 3160
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "click_wave",
+      "name": "点击回应-元气挥手",
+      "sourceFile": "gemini-点击回应-元气挥手.webp",
+      "category": "click",
+      "tags": [
+        "click",
+        "combo_1",
+        "greet"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 508,
+      "frameHeight": 636,
+      "pivotX": 264,
+      "pivotY": 624,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/click_wave_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4064,
+          "height": 3180
+        },
+        {
+          "file": "hd/click_wave_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4064,
+          "height": 3180
+        },
+        {
+          "file": "hd/click_wave_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4064,
+          "height": 3180
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "click_shy",
+      "name": "点击回应-害羞惊讶",
+      "sourceFile": "gemini-点击回应-害羞惊讶.webp",
+      "category": "click",
+      "tags": [
+        "click",
+        "combo_3",
+        "shy"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 504,
+      "frameHeight": 628,
+      "pivotX": 258,
+      "pivotY": 616,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/click_shy_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4032,
+          "height": 3140
+        },
+        {
+          "file": "hd/click_shy_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4032,
+          "height": 3140
+        },
+        {
+          "file": "hd/click_shy_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4032,
+          "height": 3140
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "click_happy",
+      "name": "点击回应-开心跃动",
+      "sourceFile": "gemini-点击回应-开心跃动.webp",
+      "category": "click",
+      "tags": [
+        "click",
+        "combo_1",
+        "combo_2",
+        "happy"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 508,
+      "frameHeight": 664,
+      "pivotX": 260,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/click_happy_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4064,
+          "height": 3320
+        },
+        {
+          "file": "hd/click_happy_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4064,
+          "height": 3320
+        },
+        {
+          "file": "hd/click_happy_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4064,
+          "height": 3320
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "routine_mirror",
+      "name": "照镜子",
+      "sourceFile": "gemini-照镜子.webp",
+      "category": "routine",
+      "tags": [
+        "morning",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 504,
+      "frameHeight": 636,
+      "pivotX": 252,
+      "pivotY": 624,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 3,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": "morning",
+      "sheets": [
+        {
+          "file": "hd/routine_mirror_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4032,
+          "height": 3180
+        },
+        {
+          "file": "hd/routine_mirror_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4032,
+          "height": 3180
+        },
+        {
+          "file": "hd/routine_mirror_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4032,
+          "height": 3180
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "click_curtsy",
+      "name": "猫耳娘屈膝礼仪",
+      "sourceFile": "gemini-猫耳娘屈膝礼仪.webp",
+      "category": "click",
+      "tags": [
+        "click",
+        "combo_1",
+        "greet",
+        "polite"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 488,
+      "frameHeight": 628,
+      "pivotX": 246,
+      "pivotY": 616,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/click_curtsy_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3904,
+          "height": 3140
+        },
+        {
+          "file": "hd/click_curtsy_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3904,
+          "height": 3140
+        },
+        {
+          "file": "hd/click_curtsy_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3904,
+          "height": 3140
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "season_summer_watergun",
+      "name": "玩水枪",
+      "sourceFile": "gemini-玩水枪.webp",
+      "category": "season",
+      "tags": [
+        "season",
+        "playful"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 1280,
+      "frameHeight": 676,
+      "pivotX": 640,
+      "pivotY": 616,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": "summer",
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/season_summer_watergun_p0.webp",
+          "cols": 3,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 18,
+          "width": 3840,
+          "height": 4056
+        },
+        {
+          "file": "hd/season_summer_watergun_p1.webp",
+          "cols": 3,
+          "rows": 6,
+          "startFrame": 18,
+          "count": 18,
+          "width": 3840,
+          "height": 4056
+        },
+        {
+          "file": "hd/season_summer_watergun_p2.webp",
+          "cols": 3,
+          "rows": 6,
+          "startFrame": 36,
+          "count": 18,
+          "width": 3840,
+          "height": 4056
+        },
+        {
+          "file": "hd/season_summer_watergun_p3.webp",
+          "cols": 3,
+          "rows": 6,
+          "startFrame": 54,
+          "count": 18,
+          "width": 3840,
+          "height": 4056
+        },
+        {
+          "file": "hd/season_summer_watergun_p4.webp",
+          "cols": 3,
+          "rows": 6,
+          "startFrame": 72,
+          "count": 18,
+          "width": 3840,
+          "height": 4056
+        },
+        {
+          "file": "hd/season_summer_watergun_p5.webp",
+          "cols": 3,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 18,
+          "width": 3840,
+          "height": 4056
+        },
+        {
+          "file": "hd/season_summer_watergun_p6.webp",
+          "cols": 3,
+          "rows": 4,
+          "startFrame": 108,
+          "count": 12,
+          "width": 3840,
+          "height": 2704
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "game_rage",
+      "name": "玩游戏气急败坏",
+      "sourceFile": "gemini-玩游戏气急败坏.webp",
+      "category": "work",
+      "tags": [
+        "error",
+        "gaming",
+        "funny"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 532,
+      "frameHeight": 664,
+      "pivotX": 274,
+      "pivotY": 622,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": "error",
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/game_rage_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3724,
+          "height": 3984
+        },
+        {
+          "file": "hd/game_rage_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3724,
+          "height": 3984
+        },
+        {
+          "file": "hd/game_rage_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3724,
+          "height": 3984
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "click_tail_slap",
+      "name": "用蓬松紫色猫尾拍打地面",
+      "sourceFile": "gemini-用蓬松紫色猫尾拍打地面.webp",
+      "category": "click",
+      "tags": [
+        "click",
+        "combo_4",
+        "impatient"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 496,
+      "frameHeight": 636,
+      "pivotX": 252,
+      "pivotY": 624,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/click_tail_slap_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3968,
+          "height": 3180
+        },
+        {
+          "file": "hd/click_tail_slap_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3968,
+          "height": 3180
+        },
+        {
+          "file": "hd/click_tail_slap_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3968,
+          "height": 3180
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "mutter_daydream",
+      "name": "碎碎念-发呆碎碎念",
+      "sourceFile": "gemini-碎碎念-发呆碎碎念.webp",
+      "category": "work",
+      "tags": [
+        "mutter",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 496,
+      "frameHeight": 640,
+      "pivotX": 250,
+      "pivotY": 628,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 3,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/mutter_daydream_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3968,
+          "height": 3200
+        },
+        {
+          "file": "hd/mutter_daydream_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3968,
+          "height": 3200
+        },
+        {
+          "file": "hd/mutter_daydream_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3968,
+          "height": 3200
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "mutter_screen",
+      "name": "碎碎念-对屏碎碎念",
+      "sourceFile": "gemini-碎碎念-对屏碎碎念.webp",
+      "category": "work",
+      "tags": [
+        "mutter",
+        "ide"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 488,
+      "frameHeight": 628,
+      "pivotX": 248,
+      "pivotY": 616,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/mutter_screen_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3904,
+          "height": 3140
+        },
+        {
+          "file": "hd/mutter_screen_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3904,
+          "height": 3140
+        },
+        {
+          "file": "hd/mutter_screen_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3904,
+          "height": 3140
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "mutter_wipe",
+      "name": "碎碎念-擦桌碎碎念",
+      "sourceFile": "gemini-碎碎念-擦桌碎碎念.webp",
+      "category": "work",
+      "tags": [
+        "mutter",
+        "afk"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 528,
+      "frameHeight": 632,
+      "pivotX": 284,
+      "pivotY": 622,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/mutter_wipe_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3696,
+          "height": 3792
+        },
+        {
+          "file": "hd/mutter_wipe_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3696,
+          "height": 3792
+        },
+        {
+          "file": "hd/mutter_wipe_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3696,
+          "height": 3792
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_qixi",
+      "name": "穿针乞巧",
+      "sourceFile": "gemini-穿针乞巧.webp",
+      "category": "festival",
+      "tags": [
+        "festival"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 580,
+      "frameHeight": 648,
+      "pivotX": 266,
+      "pivotY": 638,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "qixi",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_qixi_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4060,
+          "height": 3888
+        },
+        {
+          "file": "hd/fest_qixi_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4060,
+          "height": 3888
+        },
+        {
+          "file": "hd/fest_qixi_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4060,
+          "height": 3888
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_spring_lion",
+      "name": "舞狮头",
+      "sourceFile": "gemini-舞狮头.webp",
+      "category": "festival",
+      "tags": [
+        "festival"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 516,
+      "frameHeight": 664,
+      "pivotX": 270,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "spring",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_spring_lion_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3612,
+          "height": 3984
+        },
+        {
+          "file": "hd/fest_spring_lion_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3612,
+          "height": 3984
+        },
+        {
+          "file": "hd/fest_spring_lion_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3612,
+          "height": 3984
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_swing",
+      "name": "荡秋千",
+      "sourceFile": "gemini-荡秋千.webp",
+      "category": "talent",
+      "tags": [
+        "toy",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 556,
+      "frameHeight": 664,
+      "pivotX": 286,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 3,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_swing_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3892,
+          "height": 3984
+        },
+        {
+          "file": "hd/talent_swing_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3892,
+          "height": 3984
+        },
+        {
+          "file": "hd/talent_swing_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3892,
+          "height": 3984
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_halloween_ghost",
+      "name": "萌化小幽灵",
+      "sourceFile": "gemini-萌化小幽灵.webp",
+      "category": "festival",
+      "tags": [
+        "festival",
+        "funny"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 596,
+      "frameHeight": 628,
+      "pivotX": 318,
+      "pivotY": 616,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 1,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "halloween",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_halloween_ghost_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3576,
+          "height": 3140
+        },
+        {
+          "file": "hd/fest_halloween_ghost_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3576,
+          "height": 3140
+        },
+        {
+          "file": "hd/fest_halloween_ghost_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3576,
+          "height": 3140
+        },
+        {
+          "file": "hd/fest_halloween_ghost_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3576,
+          "height": 3140
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_butterflies",
+      "name": "蝴蝶蜜蜂环绕头顶开花",
+      "sourceFile": "gemini-蝴蝶蜜蜂环绕头顶开花.webp",
+      "category": "talent",
+      "tags": [
+        "magic",
+        "spring_season",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 1280,
+      "frameHeight": 664,
+      "pivotX": 640,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": "spring",
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_butterflies_p0.webp",
+          "cols": 3,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 18,
+          "width": 3840,
+          "height": 3984
+        },
+        {
+          "file": "hd/talent_butterflies_p1.webp",
+          "cols": 3,
+          "rows": 6,
+          "startFrame": 18,
+          "count": 18,
+          "width": 3840,
+          "height": 3984
+        },
+        {
+          "file": "hd/talent_butterflies_p2.webp",
+          "cols": 3,
+          "rows": 6,
+          "startFrame": 36,
+          "count": 18,
+          "width": 3840,
+          "height": 3984
+        },
+        {
+          "file": "hd/talent_butterflies_p3.webp",
+          "cols": 3,
+          "rows": 6,
+          "startFrame": 54,
+          "count": 18,
+          "width": 3840,
+          "height": 3984
+        },
+        {
+          "file": "hd/talent_butterflies_p4.webp",
+          "cols": 3,
+          "rows": 6,
+          "startFrame": 72,
+          "count": 18,
+          "width": 3840,
+          "height": 3984
+        },
+        {
+          "file": "hd/talent_butterflies_p5.webp",
+          "cols": 3,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 18,
+          "width": 3840,
+          "height": 3984
+        },
+        {
+          "file": "hd/talent_butterflies_p6.webp",
+          "cols": 3,
+          "rows": 4,
+          "startFrame": 108,
+          "count": 12,
+          "width": 3840,
+          "height": 2656
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "patrol_crab",
+      "name": "螃蟹走路",
+      "sourceFile": "gemini-螃蟹走路.webp",
+      "category": "physics",
+      "tags": [
+        "patrol",
+        "move",
+        "funny"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 568,
+      "frameHeight": 628,
+      "pivotX": 258,
+      "pivotY": 618,
+      "loop": false,
+      "loopRange": [
+        16,
+        104
+      ],
+      "canFlip": true,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/patrol_crab_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3976,
+          "height": 3768
+        },
+        {
+          "file": "hd/patrol_crab_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3976,
+          "height": 3768
+        },
+        {
+          "file": "hd/patrol_crab_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3976,
+          "height": 3768
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "react_startled",
+      "name": "被吓一跳",
+      "sourceFile": "gemini-被吓一跳.webp",
+      "category": "physics",
+      "tags": [
+        "afk_return",
+        "error",
+        "startled"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 504,
+      "frameHeight": 652,
+      "pivotX": 242,
+      "pivotY": 640,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": "error",
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/react_startled_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 4032,
+          "height": 3260
+        },
+        {
+          "file": "hd/react_startled_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 4032,
+          "height": 3260
+        },
+        {
+          "file": "hd/react_startled_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 4032,
+          "height": 3260
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "season_autumn_leaves",
+      "name": "被落叶淹没",
+      "sourceFile": "gemini-被落叶淹没.webp",
+      "category": "season",
+      "tags": [
+        "season",
+        "funny"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 1280,
+      "frameHeight": 720,
+      "pivotX": 640,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": "autumn",
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/season_autumn_leaves_p0.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 15,
+          "width": 3840,
+          "height": 3600
+        },
+        {
+          "file": "hd/season_autumn_leaves_p1.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 15,
+          "count": 15,
+          "width": 3840,
+          "height": 3600
+        },
+        {
+          "file": "hd/season_autumn_leaves_p2.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 15,
+          "width": 3840,
+          "height": 3600
+        },
+        {
+          "file": "hd/season_autumn_leaves_p3.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 45,
+          "count": 15,
+          "width": 3840,
+          "height": 3600
+        },
+        {
+          "file": "hd/season_autumn_leaves_p4.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 15,
+          "width": 3840,
+          "height": 3600
+        },
+        {
+          "file": "hd/season_autumn_leaves_p5.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 75,
+          "count": 15,
+          "width": 3840,
+          "height": 3600
+        },
+        {
+          "file": "hd/season_autumn_leaves_p6.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 15,
+          "width": 3840,
+          "height": 3600
+        },
+        {
+          "file": "hd/season_autumn_leaves_p7.webp",
+          "cols": 3,
+          "rows": 5,
+          "startFrame": 105,
+          "count": 15,
+          "width": 3840,
+          "height": 3600
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "drag_hover",
+      "name": "被鼠标拖拽悬空反馈",
+      "sourceFile": "gemini-被鼠标拖拽悬空反馈.webp",
+      "category": "physics",
+      "tags": [
+        "drag"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 488,
+      "frameHeight": 648,
+      "pivotX": 244,
+      "pivotY": 638,
+      "loop": false,
+      "loopRange": [
+        18,
+        102
+      ],
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/drag_hover_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3904,
+          "height": 3240
+        },
+        {
+          "file": "hd/drag_hover_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3904,
+          "height": 3240
+        },
+        {
+          "file": "hd/drag_hover_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3904,
+          "height": 3240
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_christmas_tree",
+      "name": "装点圣诞树",
+      "sourceFile": "gemini-装点圣诞树.webp",
+      "category": "festival",
+      "tags": [
+        "festival"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 740,
+      "frameHeight": 648,
+      "pivotX": 450,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "christmas",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_christmas_tree_p0.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3700,
+          "height": 3888
+        },
+        {
+          "file": "hd/fest_christmas_tree_p1.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3700,
+          "height": 3888
+        },
+        {
+          "file": "hd/fest_christmas_tree_p2.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3700,
+          "height": 3888
+        },
+        {
+          "file": "hd/fest_christmas_tree_p3.webp",
+          "cols": 5,
+          "rows": 6,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3700,
+          "height": 3888
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "fest_halloween_pumpkin",
+      "name": "讨糖南瓜灯",
+      "sourceFile": "gemini-讨糖南瓜灯.webp",
+      "category": "festival",
+      "tags": [
+        "festival"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 732,
+      "frameHeight": 720,
+      "pivotX": 362,
+      "pivotY": 644,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 0,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": "halloween",
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/fest_halloween_pumpkin_p0.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 24,
+          "width": 3660,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_halloween_pumpkin_p1.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 24,
+          "count": 24,
+          "width": 3660,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_halloween_pumpkin_p2.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 48,
+          "count": 24,
+          "width": 3660,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_halloween_pumpkin_p3.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 72,
+          "count": 24,
+          "width": 3660,
+          "height": 3600
+        },
+        {
+          "file": "hd/fest_halloween_pumpkin_p4.webp",
+          "cols": 5,
+          "rows": 5,
+          "startFrame": 96,
+          "count": 24,
+          "width": 3660,
+          "height": 3600
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "routine_stretch",
+      "name": "超大伸懒腰",
+      "sourceFile": "gemini-超大伸懒腰.webp",
+      "category": "routine",
+      "tags": [
+        "morning",
+        "sedentary",
+        "pomo_done"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 480,
+      "frameHeight": 628,
+      "pivotX": 240,
+      "pivotY": 616,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 3,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/routine_stretch_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3840,
+          "height": 3140
+        },
+        {
+          "file": "hd/routine_stretch_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3840,
+          "height": 3140
+        },
+        {
+          "file": "hd/routine_stretch_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3840,
+          "height": 3140
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_dance_swing",
+      "name": "轻快摇摆舞",
+      "sourceFile": "gemini-轻快摇摆舞.webp",
+      "category": "talent",
+      "tags": [
+        "dance",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 528,
+      "frameHeight": 632,
+      "pivotX": 268,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 4,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_dance_swing_p0.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3696,
+          "height": 3792
+        },
+        {
+          "file": "hd/talent_dance_swing_p1.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3696,
+          "height": 3792
+        },
+        {
+          "file": "hd/talent_dance_swing_p2.webp",
+          "cols": 7,
+          "rows": 6,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3696,
+          "height": 3792
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "work_note",
+      "name": "轻快记录",
+      "sourceFile": "gemini-轻快记录.webp",
+      "category": "work",
+      "tags": [
+        "work",
+        "ai",
+        "pomo"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 496,
+      "frameHeight": 632,
+      "pivotX": 250,
+      "pivotY": 620,
+      "loop": false,
+      "loopRange": [
+        16,
+        102
+      ],
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 2,
+      "workState": "reading",
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/work_note_p0.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 40,
+          "width": 3968,
+          "height": 3160
+        },
+        {
+          "file": "hd/work_note_p1.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 40,
+          "count": 40,
+          "width": 3968,
+          "height": 3160
+        },
+        {
+          "file": "hd/work_note_p2.webp",
+          "cols": 8,
+          "rows": 5,
+          "startFrame": 80,
+          "count": 40,
+          "width": 3968,
+          "height": 3160
+        }
+      ],
+      "pixelRatio": 2
+    },
+    {
+      "id": "talent_rocking_horse",
+      "name": "骑木马",
+      "sourceFile": "gemini-骑木马.webp",
+      "category": "talent",
+      "tags": [
+        "toy",
+        "idle_show"
+      ],
+      "fps": 24,
+      "frameCount": 120,
+      "frameWidth": 624,
+      "frameHeight": 640,
+      "pivotX": 296,
+      "pivotY": 618,
+      "loop": false,
+      "loopRange": null,
+      "canFlip": false,
+      "defaultFacing": null,
+      "weight": 3,
+      "workState": null,
+      "quotaTier": null,
+      "festivalKey": null,
+      "season": null,
+      "timeSlot": null,
+      "sheets": [
+        {
+          "file": "hd/talent_rocking_horse_p0.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 0,
+          "count": 30,
+          "width": 3744,
+          "height": 3200
+        },
+        {
+          "file": "hd/talent_rocking_horse_p1.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 30,
+          "count": 30,
+          "width": 3744,
+          "height": 3200
+        },
+        {
+          "file": "hd/talent_rocking_horse_p2.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 60,
+          "count": 30,
+          "width": 3744,
+          "height": 3200
+        },
+        {
+          "file": "hd/talent_rocking_horse_p3.webp",
+          "cols": 6,
+          "rows": 5,
+          "startFrame": 90,
+          "count": 30,
+          "width": 3744,
+          "height": 3200
+        }
+      ],
+      "pixelRatio": 2
+    }
+  ],
+  "generatedAt": "2026-12-07T05:28:59.372Z"
+}

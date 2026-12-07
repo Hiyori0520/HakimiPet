@@ -1,0 +1,8 @@
+node_modules/
+src-ui/dist/
+src-host/bin/
+src-host/obj/
+dist-release/
+*.user
+*.suo
+*.lnk
