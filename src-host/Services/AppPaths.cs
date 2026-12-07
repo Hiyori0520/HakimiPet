@@ -15,7 +15,10 @@ public sealed class AppPaths
     public string ConfigPath { get; }
     public string ChatHistoryPath { get; }
     public string FocusStatsPath { get; }
+    public string UpdatesDir { get; }
+    public string UpdateErrorLogPath { get; }
     public string AppIconPath { get; }
+    public bool IsDevWorkspace { get; }
 
     public AppPaths()
     {
@@ -36,7 +39,11 @@ public sealed class AppPaths
         ConfigPath = Path.Combine(appData, "settings.json");
         ChatHistoryPath = Path.Combine(appData, "chat-history.json");
         FocusStatsPath = Path.Combine(appData, "focus-stats.json");
+        UpdatesDir = Path.Combine(appData, "updates");
+        UpdateErrorLogPath = Path.Combine(appData, "update-error.log");
         AppIconPath = Path.Combine(AssetsUiDir, "app.ico");
+        IsDevWorkspace = Directory.Exists(Path.Combine(ProjectRoot, "src-host")) &&
+                         Directory.Exists(Path.Combine(ProjectRoot, "src-ui"));
     }
 
     private static string ResolveProjectRoot()
@@ -112,6 +119,7 @@ public sealed class PetSettings
     // Phase 4: System Sense, DND, Health Reminders, Pomodoro & AutoStart
     public bool AutoStart { get; set; } = false;
     public bool FollowAntigravity { get; set; } = false;
+    public bool AutoCheckUpdates { get; set; } = true;
     public bool SystemSenseEnabled { get; set; } = true;
     public bool FullscreenDndEnabled { get; set; } = true;
     public bool AppSenseEnabled { get; set; } = true;

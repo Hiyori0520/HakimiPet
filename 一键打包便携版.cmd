@@ -9,10 +9,12 @@ echo   2. 轻量精简便携版 (compact, 小体积)
 echo   3. 2x 超分高清便携版 (hd, 大屏旗舰)
 echo   4. 纯本体轻装版 (lite, 不含雪碧图，朋友运行 HakimiPetAssetSetup.exe 自选下载清晰度)
 echo   5. 仅生成清晰度资源包 ZIP (compact/native/hd，供上传直链或网盘，并自动写入 sha256)
+echo   6. 程序增量更新包 (update, ~70MB 含运行时，不含高清图集，供老用户应用内一键升级)
 echo.
-set /p CHOICE=请选择操作 [1/2/3/4/5, 默认 1]: 
+set /p CHOICE=请选择操作 [1/2/3/4/5/6, 默认 1]: 
 
 if "%CHOICE%"=="5" goto ASSET_PACKS
+if "%CHOICE%"=="6" goto UPDATE_PACK
 
 set "TIER=native"
 if "%CHOICE%"=="2" set "TIER=compact"
@@ -48,5 +50,13 @@ if "%PACK_CHOICE%"=="4" set "PACKS=hd"
 echo.
 echo 正在生成清晰度资源包 (%PACKS%) 并回填 asset-sources.json ...
 node tools\package-release.mjs --asset-packs %PACKS%
+echo.
+pause
+exit /b %errorlevel%
+
+:UPDATE_PACK
+echo.
+echo 正在打包程序增量更新包 (update, ~70MB 含运行时，不含高清图集) ...
+node tools\package-release.mjs --tier update
 echo.
 pause

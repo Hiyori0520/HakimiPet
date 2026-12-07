@@ -7,6 +7,7 @@ import type {
   PersonaId,
   PomodoroSnapshot,
   ThemeId,
+  UpdateAvailableInfo,
   WindowGeometry,
 } from '../types';
 import { SpriteEngine, type PetHitZone } from '../engine/SpriteEngine';
@@ -70,6 +71,10 @@ export const PetApp: React.FC = () => {
   const [monitorSnapshot, setMonitorSnapshot] = useState<MultiEngineHubSnapshot | null>(null);
   const [pomodoroSnapshot, setPomodoroSnapshot] = useState<PomodoroSnapshot | null>(null);
   const [geometry, setGeometry] = useState<WindowGeometry | null>(null);
+  const [updateAvailable, setUpdateAvailable] = useState<UpdateAvailableInfo>({
+    hasUpdate: false,
+    latestVersion: null,
+  });
 
   const bubbleTimerRef = useRef<number | null>(null);
   const lastHitRef = useRef<boolean | null>(null);
@@ -398,6 +403,9 @@ export const PetApp: React.FC = () => {
           if (msg.systemSense) {
             director.handleSystemSense(msg.systemSense);
           }
+          if (msg.updateAvailable) {
+            setUpdateAvailable(msg.updateAvailable);
+          }
           break;
         case 'geometry':
           geometryRef.current = msg.geometry;
@@ -586,6 +594,9 @@ export const PetApp: React.FC = () => {
         case 'pomodoroUpdate':
           setPomodoroSnapshot(msg.snapshot);
           director.handlePomodoro(msg.snapshot, msg.eventType);
+          break;
+        case 'updateAvailable':
+          setUpdateAvailable({ hasUpdate: msg.hasUpdate, latestVersion: msg.latestVersion });
           break;
       }
     });
@@ -861,6 +872,7 @@ export const PetApp: React.FC = () => {
           followAntigravity={followAntigravity}
           chatterEnabled={chatterSettings.enabled}
           edgeDock={edgeDock}
+          updateAvailable={updateAvailable}
           onClose={handleCloseContextMenu}
           onOpenPanel={(tab) => postToHost({ type: 'openPanel', tab })}
           onPlayAction={(actionId, msgBubble) => {

@@ -31,6 +31,7 @@ public sealed class PanelWindow : Window
     private ChatStoreData? _initialChatStore;
     private PomodoroSnapshot? _latestPomodoro;
     private SystemSenseSnapshot? _latestSystemSense;
+    private UpdateStateSnapshot? _latestUpdateState;
 
     public PanelWindow(
         AppPaths paths,
@@ -90,13 +91,15 @@ public sealed class PanelWindow : Window
         MultiEngineHubSnapshot? monitorSnapshot,
         ChatStoreData chatStore,
         PomodoroSnapshot? pomodoroSnapshot = null,
-        SystemSenseSnapshot? systemSenseSnapshot = null)
+        SystemSenseSnapshot? systemSenseSnapshot = null,
+        UpdateStateSnapshot? updateState = null)
     {
         _pendingTab = string.IsNullOrWhiteSpace(tab) ? "chat" : tab;
         _latestMonitor = monitorSnapshot;
         _initialChatStore = chatStore;
         if (pomodoroSnapshot != null) _latestPomodoro = pomodoroSnapshot;
         if (systemSenseSnapshot != null) _latestSystemSense = systemSenseSnapshot;
+        if (updateState != null) _latestUpdateState = updateState;
 
         if (!IsVisible)
         {
@@ -127,6 +130,10 @@ public sealed class PanelWindow : Window
             {
                 SendToPanel(new { type = "systemSenseUpdate", snapshot = _latestSystemSense });
             }
+            if (_latestUpdateState != null)
+            {
+                SendToPanel(new { type = "updateState", state = _latestUpdateState });
+            }
         }
     }
 
@@ -154,6 +161,15 @@ public sealed class PanelWindow : Window
         if (_webReady && IsVisible)
         {
             SendToPanel(new { type = "systemSenseUpdate", snapshot });
+        }
+    }
+
+    public void PushUpdateState(UpdateStateSnapshot state)
+    {
+        _latestUpdateState = state;
+        if (_webReady)
+        {
+            SendToPanel(new { type = "updateState", state });
         }
     }
 
@@ -243,6 +259,7 @@ public sealed class PanelWindow : Window
                             chatStore = _initialChatStore,
                             pomodoro = _latestPomodoro,
                             systemSense = _latestSystemSense,
+                            updateState = _latestUpdateState,
                         });
                         return;
                     }
@@ -323,6 +340,7 @@ public sealed class PanelWindow : Window
         aiTemperature = _settings.AiTemperature,
         autoStart = _settings.AutoStart,
         followAntigravity = _settings.FollowAntigravity,
+        autoCheckUpdates = _settings.AutoCheckUpdates,
         systemSenseEnabled = _settings.SystemSenseEnabled,
         fullscreenDndEnabled = _settings.FullscreenDndEnabled,
         appSenseEnabled = _settings.AppSenseEnabled,

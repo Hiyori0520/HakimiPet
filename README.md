@@ -21,7 +21,7 @@
 
 ---
 
-> 💡 **普通用户免安装下载**：无需配置 Node.js 或 .NET 环境，直接前往 **[GitHub Releases](https://github.com/Hiyori0520/HakimiPet/releases/latest)** 下载 `HakimiPet-v1.0.0-win-x64.zip`，完整解压到任意文件夹后双击 **`HakimiPet.exe`** 即可运行！
+> 💡 **普通用户免安装下载**：无需配置 Node.js 或 .NET 环境，直接前往 **[GitHub Releases](https://github.com/Hiyori0520/HakimiPet/releases/latest)** 下载最新版完整便携包（`HakimiPet-v*-win-x64.zip`），完整解压到任意文件夹后双击 **`HakimiPet.exe`** 即可运行；后续新版本支持在应用内一键增量升级！
 
 ## 📖 项目简介
 
@@ -57,7 +57,7 @@
 - **环形番茄钟**：支持专注 / 短休 / 长休循环、暂停/跳过/重置、提示音与每日专注次数/时长持久化统计。
 - **智能免打扰与健康提醒**：基于 Win32 实时检测全屏游戏、全屏视频/演示及锁屏并自动隐藏免打扰；键鼠空闲 AFK 自动进入沉眠并在归来时唤醒问候；内置久坐与喝水提醒。
 - **全年离线公农历与作息引擎**：基于 `lunar-javascript` 离线识别春节、元宵、清明、端午、七夕、中秋、重阳、冬至、腊八、万圣节、圣诞节、元旦、24 节气、自定义生日及早午晚餐/深夜熬夜提醒。
-- **主题与联动守护**：内置 8 套深色/浅色主题预设 + 任意 Hex 主色派生配色（系统托盘右键菜单同步换肤）；支持普通开机自启，以及极低占用的**跟随 Antigravity 自动启停守护模式**（`--agy-guard`，未启动 AGY 时零 GUI / 零 WebView2 驻留）。
+- **主题、自更新与联动守护**：内置 8 套深色/浅色主题预设 + 任意 Hex 主色派生配色（系统托盘右键菜单同步换肤）；支持普通开机自启、极低占用的**跟随 Antigravity 自动启停守护模式**（`--agy-guard`），以及**启动自动静默检查更新与 ~70 MB 一键增量升级**（完整保留 1.25 GB 高清图集与个人配置，失败自动回滚）。
 
 ---
 
@@ -113,6 +113,9 @@ node tools/package-release.mjs --tier compact
 node tools/package-release.mjs --tier hd
 node tools/package-release.mjs --tier lite
 
+# 打包约 70 MB 的应用内增量更新包（含运行时与界面，不含 1.25 GB 高清图集，自动输出 SHA-256）
+node tools/package-release.mjs --tier update
+
 # 仅打包独立清晰度资源 ZIP 并自动计算体积与 SHA-256 回填至 asset-sources.json
 node tools/package-release.mjs --asset-packs compact,native,hd
 ```
@@ -122,6 +125,7 @@ node tools/package-release.mjs --asset-packs compact,native,hd
 | `compact` | 轻薄本 / 核显 / 快速分发 | 最大帧高压缩至 220px，低显存占用、小体积 |
 | `native` | **推荐默认** / 1080p–2K 日常挂机 | 1x 原始无损雪碧图（约 298 MB），画质与内存均衡 |
 | `hd` | 2K / 4K 大屏旗舰 | Real-ESRGAN 2x AI 超分雪碧图（约 1.25 GB），放大依然锐利 |
+| `update` | 老用户应用内增量升级 | 含完整 `.NET` 运行时 + 界面 + Live2D 资源（约 70 MB），**不含 1.25 GB 高清图集**，上传至 GitHub Release 即可供客户端一键自动更新 |
 | `lite` | 纯本体分发 + 按需选装 | 不捆绑雪碧图，用户运行包内 `HakimiPetAssetSetup.exe` 可在线下载或导入本地资源 ZIP |
 
 > **卸载说明**：双击根目录或便携包内的 `UninstallHakimiPet.exe`，即可自动停止运行实例与 `--agy-guard` 守护进程、清理注册表自启项与桌面/开始菜单快捷方式，并支持自由选择保留或清除个人配置数据（内置源码目录与共享目录防误删保护）。

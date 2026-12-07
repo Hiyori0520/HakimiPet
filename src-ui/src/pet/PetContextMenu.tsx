@@ -7,6 +7,7 @@ import type {
   PanelTabId,
   PersonaId,
   ThemeId,
+  UpdateAvailableInfo,
   WindowGeometry,
 } from '../types';
 import { getAllPersonas, getPersona } from '../director/personas';
@@ -33,6 +34,7 @@ interface PetContextMenuProps {
   followAntigravity: boolean;
   chatterEnabled: boolean;
   edgeDock: EdgeDock;
+  updateAvailable?: UpdateAvailableInfo;
   onClose: () => void;
   onOpenPanel: (tab: PanelTabId) => void;
   onPlayAction: (actionId: string, bubble?: string) => void;
@@ -376,6 +378,7 @@ export const PetContextMenu: React.FC<PetContextMenuProps> = ({
   onClearPending,
   onRefreshMonitors,
   onExit,
+  updateAvailable,
 }) => {
   const [drawer, setDrawer] = useState<DrawerKey>('none');
   const [activeGroupKey, setActiveGroupKey] = useState<string | null>(null);
@@ -528,6 +531,20 @@ export const PetContextMenu: React.FC<PetContextMenuProps> = ({
 
         {/* Scrollable Content */}
         <div className="ctx-body">
+          {updateAvailable?.hasUpdate && updateAvailable.latestVersion && (
+            <button
+              type="button"
+              className="ctx-update-banner"
+              onClick={() => {
+                onOpenPanel('settings');
+                onClose();
+              }}
+              title={`点击前往控制中心升级至 v${updateAvailable.latestVersion}`}
+            >
+              <span>🎁 发现新版本 v{updateAvailable.latestVersion}</span>
+              <span className="ctx-update-go">一键更新 ›</span>
+            </button>
+          )}
           {/* 2x2 Primary Quick Tiles */}
           <div className="ctx-tile-grid">
             <button
@@ -866,9 +883,14 @@ export const PetContextMenu: React.FC<PetContextMenuProps> = ({
               onOpenPanel('settings');
               onClose();
             }}
-            title="更多设置与 AI 接口"
+            title={
+              updateAvailable?.hasUpdate && updateAvailable.latestVersion
+                ? `发现新版本 v${updateAvailable.latestVersion} · 点击前往更新`
+                : '更多设置与 AI 接口'
+            }
           >
             ⚙ 设置
+            {updateAvailable?.hasUpdate && <span className="ctx-update-dot" aria-label="有可用更新" />}
           </button>
           <button
             type="button"

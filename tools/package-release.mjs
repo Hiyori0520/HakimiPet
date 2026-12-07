@@ -4,10 +4,11 @@
 //   node tools/package-release.mjs --tier compact             (lightweight compact assets + bundled .NET runtime)
 //   node tools/package-release.mjs --tier hd                  (2x Real-ESRGAN HD assets + bundled .NET runtime)
 //   node tools/package-release.mjs --tier lite                (app + UI + Live2D rigs only; friend downloads clarity via HakimiPetAssetSetup.exe)
+//   node tools/package-release.mjs --tier update              (in-app updater bundle ~70MB: bin + ui + assets-ui + tools, excludes 1.25GB assets-optimized)
 //   node tools/package-release.mjs --asset-packs [compact,native,hd]  (build standalone clarity pack zips & update asset-sources.json sha256)
 //   Add --no-self-contained for a smaller framework-dependent zip (requires .NET 11 Desktop Runtime installed).
 
-import { createReadStream } from 'node:fs';
+import { createReadStream, readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -22,22 +23,38 @@ function readArg(flag, fallback) {
   return fallback;
 }
 
+function readAppVersion() {
+  const override = readArg('--version', '');
+  if (override) return override.replace(/^v/i, '').trim();
+  try {
+    const csproj = readFileSync(path.join(ROOT, 'src-host', 'HakimiPet.Host.csproj'), 'utf8');
+    const m = csproj.match(/<Version>([^<]+)<\/Version>/i);
+    if (m && m[1].trim()) return m[1].trim().replace(/^v/i, '');
+  } catch { /* fallback */ }
+  return '1.0.0';
+}
+
 const ASSET_PACKS_MODE = args.includes('--asset-packs');
 const ASSET_PACKS_ARG = readArg('--asset-packs', 'compact,native,hd');
 const TIER = readArg('--tier', 'native').toLowerCase();
+const APP_VERSION = readAppVersion();
 const SELF_CONTAINED = !args.includes('--no-self-contained');
 const SKIP_BUILD = args.includes('--skip-build');
 const NO_RESTORE = args.includes('--no-restore');
 
-if (!ASSET_PACKS_MODE && !['native', 'compact', 'hd', 'lite'].includes(TIER)) {
-  console.error(`Invalid --tier "${TIER}". Use native | compact | hd | lite`);
+if (!ASSET_PACKS_MODE && !['native', 'compact', 'hd', 'lite', 'update'].includes(TIER)) {
+  console.error(`Invalid --tier "${TIER}". Use native | compact | hd | lite | update`);
   process.exit(1);
 }
 
 const DIST_ROOT = path.join(ROOT, 'dist-release');
+const HAS_CUSTOM_NAME = args.includes('--name');
 const PKG_NAME = readArg('--name', 'HakimiPet');
 const PKG_DIR = path.join(DIST_ROOT, PKG_NAME);
-const ZIP_PATH = path.join(DIST_ROOT, `${PKG_NAME}.zip`);
+const ZIP_PATH =
+  TIER === 'update' && !HAS_CUSTOM_NAME
+    ? path.join(DIST_ROOT, `HakimiPet-v${APP_VERSION}-win-x64-update.zip`)
+    : path.join(DIST_ROOT, `${PKG_NAME}.zip`);
 const SOURCES_PATH = path.join(ROOT, 'asset-sources.json');
 
 function run(cmd, cmdArgs, cwd = ROOT) {
@@ -341,6 +358,7 @@ async function main() {
     SELF_CONTAINED ? '--self-contained' : '--no-self-contained',
     ...(NO_RESTORE ? ['--no-restore'] : []),
     '-p:SatelliteResourceLanguages=zh-Hans',
+    `-p:Version=${APP_VERSION}`,
     '-p:DebugType=none',
     '-p:DebugSymbols=false',
     '-p:NuGetAudit=false',
@@ -369,7 +387,7 @@ async function main() {
     await fs.copyFile(SOURCES_PATH, path.join(PKG_DIR, 'asset-sources.json'));
   } catch { /* optional if deleted */ }
 
-  if (TIER !== 'lite') {
+  if (TIER !== 'lite' && TIER !== 'update') {
     await prepareAssets(path.join(PKG_DIR, 'assets-optimized'), TIER);
   }
 
@@ -378,14 +396,18 @@ async function main() {
       ? '100 套 2x 超分高清雪碧图'
       : TIER === 'compact'
         ? '100 套轻量精简雪碧图'
-        : TIER === 'lite'
-          ? '按需下载 100 套雪碧图（compact / native / hd）'
-          : '100 套原画无损雪碧图';
+        : TIER === 'update'
+          ? '程序增量更新包（自动保留本机已有高清雪碧图）'
+          : TIER === 'lite'
+            ? '按需下载 100 套雪碧图（compact / native / hd）'
+            : '100 套原画无损雪碧图';
 
   const liteTip =
     TIER === 'lite'
       ? '\r\n【首次运行必看（纯本体轻装版）】\r\n本包不含 100 套雪碧图以节省传输体积。请先双击「HakimiPetAssetSetup.exe」（或直接双击 HakimiPet.exe 按提示跳转），选择你需要的清晰度（compact / native / hd）在线下载或导入本地 ZIP 资源包，完成后即可启动。\r\n'
-      : '';
+      : TIER === 'update'
+        ? '\r\n【增量更新包说明】\r\n本压缩包仅供 HakimiPet 应用内自动更新或老用户覆盖升级使用（不含 1.25 GB 的 assets-optimized 高清图集）。如手动更新，请先退出桌宠后将包内文件覆盖解压到原安装目录，已有的高清图集与个人配置会完整保留。\r\n'
+        : '';
 
   const readme = `HakimiPet 哈基米桌宠便携版 (${TIER.toUpperCase()}${SELF_CONTAINED ? ' · 独立免安装' : ' · 需 .NET 11'})
 =============================================
@@ -417,15 +439,20 @@ ${liteTip}
   await fs.writeFile(path.join(PKG_DIR, '使用说明.txt'), readme, 'utf8');
 
   // Include top-level folder inside ZIP so extracting never scatters loose files;
-  // .exe (EnableCompressionInSingleFile) and .webp assets are already compressed, so Fastest is ~6x quicker at virtually identical size.
-  zipDir(PKG_DIR, ZIP_PATH, true, 'Fastest');
+  // Use Optimal compression for update/lite bundles (DLL-heavy ~70MB) and Fastest for giant already-compressed WebP packs.
+  const compression = TIER === 'update' || TIER === 'lite' ? 'Optimal' : 'Fastest';
+  zipDir(PKG_DIR, ZIP_PATH, true, compression);
 
   const folderMB = ((await dirSizeBytes(PKG_DIR)) / (1024 * 1024)).toFixed(1);
-  const zipMB = ((await fs.stat(ZIP_PATH)).size / (1024 * 1024)).toFixed(1);
+  const zipBytes = (await fs.stat(ZIP_PATH)).size;
+  const zipMB = (zipBytes / (1024 * 1024)).toFixed(2);
+  const sha256 = await sha256File(ZIP_PATH);
 
   console.log(`\n=== Portable Package Ready! ===`);
+  console.log(`Version: v${APP_VERSION}`);
   console.log(`Folder : ${PKG_DIR} (${folderMB} MB)`);
-  console.log(`Archive: ${ZIP_PATH} (${zipMB} MB)`);
+  console.log(`Archive: ${ZIP_PATH} (${zipMB} MB / ${zipBytes} bytes)`);
+  console.log(`SHA-256: ${sha256}`);
 }
 
 main().catch((err) => {

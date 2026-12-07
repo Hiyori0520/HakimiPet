@@ -6,6 +6,7 @@ import type {
   PanelTabId,
   PomodoroSnapshot,
   SystemSenseSnapshot,
+  UpdateStateSnapshot,
 } from '../types';
 import { postPanelMessage, subscribePanelMessages } from '../bridge/hostBridge';
 import { applyThemeToDocument } from '../theme/themes';
@@ -55,6 +56,7 @@ const DEFAULT_SETTINGS: PanelSettingsDto = {
   aiTemperature: 0.75,
   autoStart: false,
   followAntigravity: false,
+  autoCheckUpdates: true,
   systemSenseEnabled: true,
   fullscreenDndEnabled: true,
   appSenseEnabled: true,
@@ -119,6 +121,7 @@ export const PanelApp: React.FC = () => {
   const [chatStore, setChatStore] = useState<ChatStoreData>(DEFAULT_CHAT_STORE);
   const [pomodoro, setPomodoro] = useState<PomodoroSnapshot>(DEFAULT_POMODORO);
   const [systemSense, setSystemSense] = useState<SystemSenseSnapshot>(DEFAULT_SENSE);
+  const [updateState, setUpdateState] = useState<UpdateStateSnapshot | null>(null);
 
   const [streaming, setStreaming] = useState(false);
   const [streamContent, setStreamContent] = useState('');
@@ -146,6 +149,7 @@ export const PanelApp: React.FC = () => {
           if (msg.chatStore) setChatStore(msg.chatStore);
           if (msg.pomodoro) setPomodoro(msg.pomodoro);
           if (msg.systemSense) setSystemSense(msg.systemSense);
+          if (msg.updateState) setUpdateState(msg.updateState);
           break;
         case 'panelSelectTab':
           setTab(msg.tab);
@@ -190,6 +194,9 @@ export const PanelApp: React.FC = () => {
             message: msg.message,
             latencyMs: msg.latencyMs,
           });
+          break;
+        case 'updateState':
+          setUpdateState(msg.state);
           break;
       }
     });
@@ -263,6 +270,14 @@ export const PanelApp: React.FC = () => {
               )}
               {item.id === 'focus' && pomodoro.running && (
                 <span className="nav-badge">{Math.ceil(pomodoro.remainingSeconds / 60)}m</span>
+              )}
+              {item.id === 'settings' && updateState?.hasUpdate && (
+                <span
+                  className="nav-badge nav-badge-update"
+                  title={`发现新版本 v${updateState.latestVersion ?? ''}`}
+                >
+                  NEW
+                </span>
               )}
             </button>
           ))}
@@ -368,6 +383,7 @@ export const PanelApp: React.FC = () => {
           <SettingsTab
             settings={settings}
             aiTestStatus={aiTestStatus}
+            updateState={updateState}
             onUpdateSettings={handleUpdateSettings}
             onTestAiConnection={() => {
               setAiTestStatus({ testing: true });
@@ -376,6 +392,10 @@ export const PanelApp: React.FC = () => {
             onTriggerChatter={(mode) => postPanelMessage({ type: 'triggerChatter', mode })}
             onSetEdgeDock={(side) => postPanelMessage({ type: 'setEdgeDock', side })}
             onResetPosition={() => postPanelMessage({ type: 'resetPosition' })}
+            onCheckForUpdates={() => postPanelMessage({ type: 'checkForUpdates' })}
+            onStartUpdate={() => postPanelMessage({ type: 'startUpdate' })}
+            onCancelUpdate={() => postPanelMessage({ type: 'cancelUpdate' })}
+            onOpenReleasePage={(url) => postPanelMessage({ type: 'openReleasePage', url })}
           />
         )}
       </main>

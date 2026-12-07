@@ -5,6 +5,7 @@ import type {
   ChatterMode,
   EdgeDock,
   PanelSettingsDto,
+  UpdateStateSnapshot,
 } from '../types';
 import {
   BUILTIN_PERSONA_ORDER,
@@ -18,11 +19,33 @@ import { uiAssetUrl } from '../bridge/hostBridge';
 interface SettingsTabProps {
   settings: PanelSettingsDto;
   aiTestStatus: { testing: boolean; ok?: boolean; message?: string; latencyMs?: number };
+  updateState: UpdateStateSnapshot | null;
   onUpdateSettings: (patch: Partial<PanelSettingsDto>) => void;
   onTestAiConnection: () => void;
   onTriggerChatter: (mode: ChatterMode) => void;
   onSetEdgeDock: (side: EdgeDock) => void;
   onResetPosition: () => void;
+  onCheckForUpdates: () => void;
+  onStartUpdate: () => void;
+  onCancelUpdate: () => void;
+  onOpenReleasePage: (url?: string) => void;
+}
+
+function formatByteSize(bytes: number): string {
+  if (!bytes || bytes <= 0) return '0 B';
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${bytes} B`;
+}
+
+function formatTimeShort(tsMs: number): string {
+  if (!tsMs) return '';
+  try {
+    return new Date(tsMs).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  } catch {
+    return '';
+  }
 }
 
 interface AiPresetTemplate {
@@ -80,14 +103,28 @@ const AI_PRESETS: AiPresetTemplate[] = [
 export const SettingsTab: React.FC<SettingsTabProps> = ({
   settings,
   aiTestStatus,
+  updateState,
   onUpdateSettings,
   onTestAiConnection,
   onTriggerChatter,
   onSetEdgeDock,
   onResetPosition,
+  onCheckForUpdates,
+  onStartUpdate,
+  onCancelUpdate,
+  onOpenReleasePage,
 }) => {
   const [showKey, setShowKey] = useState(false);
   const [customEditorOpen, setCustomEditorOpen] = useState(settings.persona === 'custom');
+  const [notesExpanded, setNotesExpanded] = useState(false);
+
+  const currentVersion = updateState?.currentVersion ?? '1.0.0';
+  const updateStatus = updateState?.status ?? 'idle';
+  const isUpdateBusy =
+    updateStatus === 'checking' ||
+    updateStatus === 'downloading' ||
+    updateStatus === 'verifying' ||
+    updateStatus === 'applying';
 
   const customPreset = buildCustomPersonaPreset({
     name: settings.customPersonaName,
@@ -615,17 +652,159 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         </div>
       </div>
 
-      {/* About */}
+      {/* About & Auto Update */}
       <div className="panel-card">
-        <div className="about-head">
-          <img className="about-logo" src={uiAssetUrl('logo.png')} alt="HakimiPet Logo" />
-          <div>
-            <h3>HakimiPet · 哈基米高品质 Windows 桌宠</h3>
-            <p className="about-sub">
-              .NET 11 + WebView2 + WebGL2 + React 19 · 100 套高清雪碧图 + 51 套 Live2D 动态立绘 · 多 AI 引擎实时监控
-            </p>
+        <div className="update-card-top">
+          <div className="about-head">
+            <img className="about-logo" src={uiAssetUrl('logo.png')} alt="HakimiPet Logo" />
+            <div>
+              <div className="about-title-row">
+                <h3>HakimiPet · 哈基米高品质 Windows 桌宠</h3>
+                <span className="update-version-pill">v{currentVersion}</span>
+                {updateState?.hasUpdate && updateState.latestVersion && (
+                  <span className="update-version-pill new">发现 v{updateState.latestVersion}</span>
+                )}
+              </div>
+              <p className="about-sub">
+                .NET 11 + WebView2 + WebGL2 + React 19 · 100 套高清雪碧图 + 51 套 Live2D 动态立绘 · 多 AI 引擎实时监控
+              </p>
+            </div>
+          </div>
+
+          <div className="update-head-actions">
+            <button
+              type="button"
+              className="btn-primary btn-sm"
+              disabled={isUpdateBusy}
+              onClick={onCheckForUpdates}
+            >
+              {updateStatus === 'checking' ? '检查中…' : '🔄 检查更新'}
+            </button>
+            <button
+              type="button"
+              className="btn-ghost btn-sm"
+              onClick={() => onOpenReleasePage(updateState?.releaseUrl)}
+            >
+              发布页
+            </button>
           </div>
         </div>
+
+        <div className="update-pref-row">
+          <label className="switch-label">
+            <input
+              type="checkbox"
+              checked={settings.autoCheckUpdates}
+              onChange={(e) => onUpdateSettings({ autoCheckUpdates: e.target.checked })}
+            />
+            <span>每次启动自动静默检查更新（发现新版时礼盒气泡与红点提醒）</span>
+          </label>
+          {updateState && updateState.lastCheckedAtMs > 0 && (
+            <span className="update-checked-time">上次检查：{formatTimeShort(updateState.lastCheckedAtMs)}</span>
+          )}
+        </div>
+
+        {updateStatus === 'up_to_date' && (
+          <div className="test-result-box ok">
+            ✓ 当前 v{currentVersion} 已是最新版本，无需更新
+          </div>
+        )}
+
+        {updateStatus === 'available' && updateState && (
+          <div className="update-box">
+            <div className="update-box-head">
+              <div>
+                <strong>🎉 新版本可用：{updateState.releaseName || `v${updateState.latestVersion}`}</strong>
+                <div className="update-hint">
+                  {updateState.canInAppUpdate
+                    ? `增量程序包 ${updateState.assetName ?? ''}（约 ${formatByteSize(updateState.assetSizeBytes)}）· 完整保留 1.25 GB 高清图集与个人配置`
+                    : updateState.isDevWorkspace
+                      ? '当前运行于源码开发目录，已启用防覆盖保护，请使用 git pull 或前往 GitHub 发布页查看。'
+                      : '该版本未附带应用内增量更新包（-update.zip），请点击右侧前往 GitHub 发布页下载。'}
+                </div>
+              </div>
+              {updateState.releaseNotes && (
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  onClick={() => setNotesExpanded((v) => !v)}
+                >
+                  {notesExpanded ? '收起日志' : '更新日志'}
+                </button>
+              )}
+            </div>
+
+            {notesExpanded && updateState.releaseNotes && (
+              <pre className="update-notes">{updateState.releaseNotes}</pre>
+            )}
+
+            <div className="update-actions-row">
+              {updateState.canInAppUpdate && (
+                <button type="button" className="btn-primary btn-sm" onClick={onStartUpdate}>
+                  ⬇ 一键下载并更新（{formatByteSize(updateState.assetSizeBytes)}）
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={() => onOpenReleasePage(updateState.releaseUrl)}
+              >
+                前往 GitHub 发布页
+              </button>
+            </div>
+          </div>
+        )}
+
+        {updateStatus === 'downloading' && updateState && (
+          <div className="update-box">
+            <div className="update-box-head">
+              <strong>
+                ⬇ 正在下载 v{updateState.latestVersion} 更新包… {updateState.percent}%
+              </strong>
+              <button type="button" className="btn-ghost btn-sm" onClick={onCancelUpdate}>
+                取消下载
+              </button>
+            </div>
+            <div className="update-progress-track">
+              <div className="update-progress-fill" style={{ width: `${Math.max(2, updateState.percent)}%` }} />
+            </div>
+            <div className="update-hint">
+              {formatByteSize(updateState.downloadedBytes)} / {formatByteSize(updateState.totalBytes)}
+              {updateState.speedBytesPerSec > 0 ? ` · ${formatByteSize(updateState.speedBytesPerSec)}/s` : ''}
+            </div>
+          </div>
+        )}
+
+        {updateStatus === 'verifying' && (
+          <div className="update-box">
+            <strong>🔒 正在校验 SHA-256 哈希与更新包完整性…</strong>
+            <div className="update-hint">校验通过后将自动替换程序文件并重启，1.25 GB 高清图集与设置保持不变。</div>
+          </div>
+        )}
+
+        {updateStatus === 'applying' && (
+          <div className="update-box">
+            <strong>🚀 校验通过！正在退出并替换新版本，稍候自动重新启动…</strong>
+          </div>
+        )}
+
+        {updateStatus === 'error' && updateState?.errorMessage && (
+          <div className="test-result-box err">
+            <div>✕ {updateState.errorMessage}</div>
+            <div className="update-actions-row" style={{ marginTop: 8 }}>
+              <button type="button" className="btn-ghost btn-sm" onClick={onCheckForUpdates}>
+                重试检查
+              </button>
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={() => onOpenReleasePage(updateState.releaseUrl)}
+              >
+                前往手动下载
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -2086,6 +2086,7 @@ body,
 }
 
 .ctx-foot-btn {
+  position: relative;
   padding: 5px 2px;
   border-radius: 8px;
   border: 1px solid transparent;
@@ -2111,4 +2112,48 @@ body,
 :root[data-theme-mode='light'] .ctx-foot-btn.danger:hover {
   background: rgba(239, 68, 68, 0.14);
   color: #dc2626;
+}
+
+.ctx-update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 63, 94, 0.42);
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.16), rgba(236, 72, 153, 0.14));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+
+.ctx-update-banner:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.ctx-update-go {
+  font-size: 10.5px;
+  color: #fb7185;
+}
+
+:root[data-theme-mode='light'] .ctx-update-go {
+  color: #e11d48;
+}
+
+.ctx-update-dot {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f43f5e;
+  box-shadow: 0 0 6px rgba(244, 63, 94, 0.85);
 }

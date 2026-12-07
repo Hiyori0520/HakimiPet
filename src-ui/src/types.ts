@@ -280,6 +280,43 @@ export interface SystemSenseEvent {
   minutes: number;
 }
 
+export type UpdateStatus =
+  | 'idle'
+  | 'checking'
+  | 'up_to_date'
+  | 'available'
+  | 'downloading'
+  | 'verifying'
+  | 'applying'
+  | 'error';
+
+export interface UpdateStateSnapshot {
+  currentVersion: string;
+  latestVersion: string | null;
+  hasUpdate: boolean;
+  isDevWorkspace: boolean;
+  canInAppUpdate: boolean;
+  status: UpdateStatus;
+  releaseName?: string | null;
+  releaseNotes?: string | null;
+  releaseUrl: string;
+  publishedAt?: string | null;
+  assetName?: string | null;
+  assetSizeBytes: number;
+  expectedSha256?: string | null;
+  downloadedBytes: number;
+  totalBytes: number;
+  percent: number;
+  speedBytesPerSec: number;
+  errorMessage?: string | null;
+  lastCheckedAtMs: number;
+}
+
+export interface UpdateAvailableInfo {
+  hasUpdate: boolean;
+  latestVersion: string | null;
+}
+
 export interface PanelSettingsDto {
   scale: number;
   gravityEnabled: boolean;
@@ -316,6 +353,7 @@ export interface PanelSettingsDto {
   aiTemperature: number;
   autoStart: boolean;
   followAntigravity: boolean;
+  autoCheckUpdates: boolean;
   systemSenseEnabled: boolean;
   fullscreenDndEnabled: boolean;
   appSenseEnabled: boolean;
@@ -355,6 +393,7 @@ export type HostToUiMessage =
       calendarSettings?: CalendarSettings;
       pomodoro?: PomodoroSnapshot;
       systemSense?: SystemSenseSnapshot;
+      updateAvailable?: UpdateAvailableInfo;
     }
   | { type: 'geometry'; geometry: WindowGeometry }
   | { type: 'cursor'; x: number; y: number; insideWindow: boolean }
@@ -381,6 +420,7 @@ export type HostToUiMessage =
   | { type: 'setDndHidden'; hidden: boolean; reason?: string | null }
   | { type: 'systemSenseUpdate'; snapshot: SystemSenseSnapshot; events?: SystemSenseEvent[] }
   | { type: 'pomodoroUpdate'; snapshot: PomodoroSnapshot; eventType?: string | null }
+  | { type: 'updateAvailable'; hasUpdate: boolean; latestVersion: string | null }
   | {
       type: 'nativePhysics';
       phase: 'click' | 'dragStart' | 'dragSway' | 'dragDrop' | 'dragCancel' | 'throwStart' | 'throwBounce' | 'throwEnd';
@@ -436,6 +476,7 @@ export type HostToPanelMessage =
       chatStore: ChatStoreData | null;
       pomodoro?: PomodoroSnapshot | null;
       systemSense?: SystemSenseSnapshot | null;
+      updateState?: UpdateStateSnapshot | null;
     }
   | { type: 'panelSelectTab'; tab: PanelTabId }
   | { type: 'panelSettings'; settings: PanelSettingsDto }
@@ -446,7 +487,8 @@ export type HostToPanelMessage =
   | { type: 'chatDone'; message: ChatMessageRecord; store: ChatStoreData }
   | { type: 'chatError'; id: string; error: string }
   | { type: 'chatStore'; store: ChatStoreData }
-  | { type: 'aiTestResult'; ok: boolean; message: string; latencyMs: number };
+  | { type: 'aiTestResult'; ok: boolean; message: string; latencyMs: number }
+  | { type: 'updateState'; state: UpdateStateSnapshot };
 
 export type PanelToHostMessage =
   | { type: 'panelReady' }
@@ -472,4 +514,8 @@ export type PanelToHostMessage =
   | { type: 'pomoReset' }
   | { type: 'pomoSkip' }
   | { type: 'resetHealthTimers' }
-  | { type: 'testSystemEvent'; eventType: SystemSenseEvent['type'] };
+  | { type: 'testSystemEvent'; eventType: SystemSenseEvent['type'] }
+  | { type: 'checkForUpdates' }
+  | { type: 'startUpdate' }
+  | { type: 'cancelUpdate' }
+  | { type: 'openReleasePage'; url?: string };

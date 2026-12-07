@@ -33,6 +33,7 @@ public sealed class PetWindow : Window
     private readonly AiChatService _chatService;
     private readonly SystemSenseService _systemSense;
     private readonly PomodoroService _pomodoro;
+    private readonly UpdateService _updateService;
     private readonly DispatcherTimer _cursorTimer;
     private readonly DispatcherTimer _agyWatchTimer;
     private readonly Forms.NotifyIcon _trayIcon;
@@ -57,6 +58,9 @@ public sealed class PetWindow : Window
     private Forms.ToolStripMenuItem _autoStartItem = null!;
     private Forms.ToolStripMenuItem _followAgyItem = null!;
     private Forms.ToolStripMenuItem _chatterItem = null!;
+    private Forms.ToolStripMenuItem _updateMenuItem = null!;
+    private string? _notifiedUpdateVersion;
+    private bool _startupUpdateCheckScheduled;
     private readonly List<(Forms.ToolStripMenuItem Item, string Id)> _personaItems = new();
     private readonly List<(Forms.ToolStripMenuItem Item, string Id)> _themeItems = new();
 
@@ -149,6 +153,8 @@ public sealed class PetWindow : Window
         _systemSense.Updated += OnSystemSenseUpdated;
         _pomodoro = new PomodoroService(_settings, _paths.FocusStatsPath);
         _pomodoro.StateChanged += OnPomodoroChanged;
+        _updateService = new UpdateService(_paths);
+        _updateService.StateChanged += OnUpdateStateChanged;
 
         Icon? trayIco = File.Exists(_paths.AppIconPath) ? new Icon(_paths.AppIconPath) : SystemIcons.Application;
         _menu = BuildContextMenu();
@@ -199,6 +205,8 @@ public sealed class PetWindow : Window
             _systemSense.Dispose();
             _pomodoro.StateChanged -= OnPomodoroChanged;
             _pomodoro.Dispose();
+            _updateService.StateChanged -= OnUpdateStateChanged;
+            _updateService.Dispose();
             _chatService.Dispose();
             try { _panelWindow?.ForceClose(); } catch { }
             if (_hwnd != IntPtr.Zero && Win32.GetWindowRect(_hwnd, out var r))
@@ -824,7 +832,37 @@ public sealed class PetWindow : Window
                         calendarSettings = BuildCalendarSettingsDto(),
                         pomodoro = _pomodoro.GetSnapshot(),
                         systemSense = _systemSense.Latest,
+                        updateAvailable = new
+                        {
+                            hasUpdate = _updateService.Latest.HasUpdate,
+                            latestVersion = _updateService.Latest.LatestVersion,
+                        },
                     });
+                    var hadLastUpdateError = _updateService.ConsumeLastUpdateError() != null;
+                    if (hadLastUpdateError)
+                    {
+                        SendToUi(new
+                        {
+                            type = "showBubble",
+                            text = "上次自动更新未能完成，已安全恢复原版本，可在设置中查看详情喵~",
+                            durationMs = 5000,
+                        });
+                    }
+                    if (!_startupUpdateCheckScheduled)
+                    {
+                        _startupUpdateCheckScheduled = true;
+                        if (_settings.AutoCheckUpdates && !hadLastUpdateError)
+                        {
+                            _ = Task.Run(async () =>
+                            {
+                                await Task.Delay(8000);
+                                if (!_isClosing && _settings.AutoCheckUpdates)
+                                {
+                                    await _updateService.CheckForUpdatesAsync(silent: true);
+                                }
+                            });
+                        }
+                    }
                     if (_launchedByAgy)
                     {
                         SendToUi(new
@@ -1435,6 +1473,12 @@ public sealed class PetWindow : Window
         menu.Items.Add(_chatterItem);
 
         menu.Items.Add("回到右下角", null, (_, _) => Dispatcher.Invoke(ResetToTaskbarRight));
+        _updateMenuItem = new Forms.ToolStripMenuItem("检查更新", null, (_, _) => Dispatcher.Invoke(() =>
+        {
+            OpenPanel("settings");
+            _ = _updateService.CheckForUpdatesAsync(silent: false);
+        }));
+        menu.Items.Add(_updateMenuItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("退出 HakimiPet", null, (_, _) => Dispatcher.Invoke(Close));
 
@@ -1725,7 +1769,51 @@ public sealed class PetWindow : Window
         {
             _panelWindow = new PanelWindow(_paths, _settings, OnPanelMessage);
         }
-        _panelWindow.OpenTab(tab, _monitorHub.LatestSnapshot, _chatService.GetStoreSnapshot(), _pomodoro.GetSnapshot(), _systemSense.Latest);
+        _panelWindow.OpenTab(tab, _monitorHub.LatestSnapshot, _chatService.GetStoreSnapshot(), _pomodoro.GetSnapshot(), _systemSense.Latest, _updateService.Latest);
+    }
+
+    private void OnUpdateStateChanged(UpdateStateSnapshot state)
+    {
+        _ = Dispatcher.BeginInvoke(() =>
+        {
+            if (_isClosing) return;
+
+            if (_updateMenuItem != null)
+            {
+                _updateMenuItem.Text = state.HasUpdate && !string.IsNullOrWhiteSpace(state.LatestVersion)
+                    ? $"检查更新（发现 v{state.LatestVersion}）"
+                    : "检查更新";
+            }
+
+            _panelWindow?.PushUpdateState(state);
+
+            if (_webReady)
+            {
+                SendToUi(new
+                {
+                    type = "updateAvailable",
+                    hasUpdate = state.HasUpdate,
+                    latestVersion = state.LatestVersion,
+                });
+
+                if (state.HasUpdate &&
+                    !string.IsNullOrWhiteSpace(state.LatestVersion) &&
+                    !string.Equals(_notifiedUpdateVersion, state.LatestVersion, StringComparison.OrdinalIgnoreCase) &&
+                    !_dndHidden &&
+                    _edgeDock == "none" &&
+                    !_dragActive &&
+                    _physicsMode == NativePhysicsMode.Idle)
+                {
+                    _notifiedUpdateVersion = state.LatestVersion;
+                    SendToUi(new
+                    {
+                        type = "playAction",
+                        actionId = "rig_update",
+                        bubble = $"叮咚！发现新版本 v{state.LatestVersion}，打开「设置与关于」就能一键更新喵~",
+                    });
+                }
+            }
+        });
     }
 
     private void OnSystemSenseUpdated(SystemSenseSnapshot snap, List<SystemSenseEvent> events)
@@ -1989,6 +2077,38 @@ public sealed class PetWindow : Window
                 SendToUi(new { type = "systemSenseUpdate", snapshot = _systemSense.Latest, events = new[] { fakeEvt } });
                 break;
             }
+
+            case "checkForUpdates":
+                _ = _updateService.CheckForUpdatesAsync(silent: false);
+                break;
+
+            case "startUpdate":
+                _ = _updateService.StartDownloadAndApplyAsync(() => Dispatcher.BeginInvoke(Close));
+                break;
+
+            case "cancelUpdate":
+                _updateService.CancelDownload();
+                break;
+
+            case "openReleasePage":
+            {
+                var targetUrl = _updateService.Latest.ReleaseUrl;
+                if (root.TryGetProperty("url", out var uProp) && uProp.ValueKind == JsonValueKind.String)
+                {
+                    var candidate = uProp.GetString()?.Trim();
+                    if (!string.IsNullOrWhiteSpace(candidate) &&
+                        candidate.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+                    {
+                        targetUrl = candidate;
+                    }
+                }
+                try
+                {
+                    Process.Start(new ProcessStartInfo(targetUrl) { UseShellExecute = true });
+                }
+                catch { }
+                break;
+            }
         }
     }
 
@@ -2175,6 +2295,10 @@ public sealed class PetWindow : Window
                 ApplyFollowAntigravity(desired, showBubble: true, notifyPanel: false, notifyPetPrefs: false);
                 prefsChanged = true;
             }
+        }
+        if (patch.TryGetProperty("autoCheckUpdates", out var acu) && (acu.ValueKind == JsonValueKind.True || acu.ValueKind == JsonValueKind.False))
+        {
+            _settings.AutoCheckUpdates = acu.GetBoolean();
         }
         if (patch.TryGetProperty("systemSenseEnabled", out var sse) && (sse.ValueKind == JsonValueKind.True || sse.ValueKind == JsonValueKind.False))
             _settings.SystemSenseEnabled = sse.GetBoolean();
