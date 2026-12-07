@@ -144,7 +144,7 @@ export const PanelApp: React.FC = () => {
       switch (msg.type) {
         case 'panelInit':
           setTab(msg.tab || 'chat');
-          setSettings({ ...DEFAULT_SETTINGS, ...msg.settings });
+          setSettings((prev) => ({ ...DEFAULT_SETTINGS, ...prev, ...msg.settings }));
           if (msg.monitor) setMonitor(msg.monitor);
           if (msg.chatStore) setChatStore(msg.chatStore);
           if (msg.pomodoro) setPomodoro(msg.pomodoro);
@@ -155,7 +155,7 @@ export const PanelApp: React.FC = () => {
           setTab(msg.tab);
           break;
         case 'panelSettings':
-          setSettings({ ...DEFAULT_SETTINGS, ...msg.settings });
+          setSettings((prev) => ({ ...prev, ...msg.settings }));
           break;
         case 'monitorUpdate':
           setMonitor(msg.snapshot);

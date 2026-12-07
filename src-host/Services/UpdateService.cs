@@ -293,52 +293,57 @@ public sealed class UpdateService : IDisposable
                     {
                         break;
                     }
-                    if (next.Contains("完整包", StringComparison.OrdinalIgnoreCase) &&
-                        !next.Contains(assetName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        break;
-                    }
                     var nearMatch = Hex64Regex.Match(next);
                     if (nearMatch.Success) return nearMatch.Value.ToLowerInvariant();
                 }
             }
         }
 
-        // 3. Explicit structured update-sha256 marker line
-        foreach (var line in lines)
+        var mentionedZips = ZipMentionRegex.Matches(releaseBody)
+            .Select(m => m.Value)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var hasUnrelatedZip = mentionedZips.Count > 0 &&
+                              !mentionedZips.All(z => string.Equals(z, assetName, StringComparison.OrdinalIgnoreCase));
+
+        // 3. Explicit structured sha256 marker line (only when body doesn't reference other zips)
+        if (!hasUnrelatedZip)
         {
-            if (line.Contains("update-sha256", StringComparison.OrdinalIgnoreCase))
+            foreach (var line in lines)
             {
-                var m = Hex64Regex.Match(line);
-                if (m.Success) return m.Value.ToLowerInvariant();
+                if (line.Contains("sha256", StringComparison.OrdinalIgnoreCase) &&
+                    !ZipMentionRegex.IsMatch(line))
+                {
+                    var m = Hex64Regex.Match(line);
+                    if (m.Success) return m.Value.ToLowerInvariant();
+                }
             }
         }
 
-        // 4. Fallback ONLY when there is a single 64-hex hash, no unrelated .zip filenames, and no full-pack-only marker
+        // 4. Fallback ONLY when there is a single 64-hex hash and no unrelated .zip filenames
         var allHashes = Hex64Regex.Matches(releaseBody)
             .Select(m => m.Value.ToLowerInvariant())
             .Distinct()
             .ToList();
-        if (allHashes.Count == 1)
+        if (allHashes.Count == 1 && !hasUnrelatedZip)
         {
-            var mentionedZips = ZipMentionRegex.Matches(releaseBody)
-                .Select(m => m.Value)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            var hasFullOnlyMarker =
-                (releaseBody.Contains("完整包", StringComparison.OrdinalIgnoreCase) ||
-                 releaseBody.Contains("非更新包", StringComparison.OrdinalIgnoreCase)) &&
-                (string.IsNullOrWhiteSpace(assetName) ||
-                 !releaseBody.Contains(assetName, StringComparison.OrdinalIgnoreCase));
-            if (!hasFullOnlyMarker &&
-                (mentionedZips.Count == 0 ||
-                 mentionedZips.All(z => string.Equals(z, assetName, StringComparison.OrdinalIgnoreCase))))
-            {
-                return allHashes[0];
-            }
+            return allHashes[0];
         }
 
         return null;
+    }
+
+    private static string? ExtractAssetDigestSha256(JsonElement assetItem)
+    {
+        if (!assetItem.TryGetProperty("digest", out var dig) || dig.ValueKind != JsonValueKind.String)
+            return null;
+        var raw = dig.GetString()?.Trim();
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        if (raw.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+        {
+            raw = raw[7..].Trim();
+        }
+        return raw.Length == 64 && Hex64Regex.IsMatch(raw) ? raw.ToLowerInvariant() : null;
     }
 
     public static UpdateStateSnapshot ParseReleaseJson(string json, string currentVersion, bool isDevWorkspace)
@@ -354,9 +359,11 @@ public sealed class UpdateService : IDisposable
         var releaseUrl = IsSafeHttpsUrl(rawUrl) ? rawUrl! : DefaultReleasesUrl;
         var publishedAt = root.TryGetProperty("published_at", out var p) ? p.GetString() : null;
 
-        string? updateAssetName = null;
-        string? updateDownloadUrl = null;
-        long updateSize = 0;
+        string? selectedAssetName = null;
+        string? selectedDownloadUrl = null;
+        string? selectedDigestSha = null;
+        long selectedSize = 0;
+        int bestPriority = 0;
 
         if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
         {
@@ -366,19 +373,31 @@ public sealed class UpdateService : IDisposable
                 var dl = item.TryGetProperty("browser_download_url", out var ad) ? ad.GetString() ?? "" : "";
                 var sz = item.TryGetProperty("size", out var asz) && asz.TryGetInt64(out var szVal) ? szVal : 0L;
 
-                if (name.EndsWith("-update.zip", StringComparison.OrdinalIgnoreCase) && IsSafeHttpsUrl(dl))
+                if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || !IsSafeHttpsUrl(dl))
+                    continue;
+
+                // Prefer unified portable package (*-win-x64.zip), then any non-update zip, then any zip
+                var priority = name.EndsWith("-win-x64.zip", StringComparison.OrdinalIgnoreCase)
+                    ? 3
+                    : !name.EndsWith("-update.zip", StringComparison.OrdinalIgnoreCase)
+                        ? 2
+                        : 1;
+
+                if (priority > bestPriority)
                 {
-                    updateAssetName = name;
-                    updateDownloadUrl = dl;
-                    updateSize = sz;
-                    break;
+                    bestPriority = priority;
+                    selectedAssetName = name;
+                    selectedDownloadUrl = dl;
+                    selectedSize = sz;
+                    selectedDigestSha = ExtractAssetDigestSha256(item);
                 }
             }
         }
 
         var hasUpdate = !string.IsNullOrWhiteSpace(cleanLatest) && CompareSemVer(cleanLatest, currentVersion) > 0;
-        var canInAppUpdate = hasUpdate && !isDevWorkspace && !string.IsNullOrWhiteSpace(updateDownloadUrl);
-        var expectedSha = updateAssetName != null ? ExtractExpectedSha256(releaseBody, updateAssetName) : null;
+        var canInAppUpdate = hasUpdate && !isDevWorkspace && !string.IsNullOrWhiteSpace(selectedDownloadUrl);
+        var expectedSha = selectedDigestSha ??
+                          (selectedAssetName != null ? ExtractExpectedSha256(releaseBody, selectedAssetName) : null);
 
         return new UpdateStateSnapshot
         {
@@ -392,9 +411,9 @@ public sealed class UpdateService : IDisposable
             ReleaseNotes = releaseBody,
             ReleaseUrl = releaseUrl,
             PublishedAt = publishedAt,
-            AssetName = updateAssetName,
-            AssetSizeBytes = updateSize,
-            AssetDownloadUrl = updateDownloadUrl,
+            AssetName = selectedAssetName,
+            AssetSizeBytes = selectedSize,
+            AssetDownloadUrl = selectedDownloadUrl,
             ExpectedSha256 = expectedSha,
             LastCheckedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
         };
@@ -619,7 +638,7 @@ public sealed class UpdateService : IDisposable
             else if (!_state.HasUpdate || !_state.CanInAppUpdate || !IsSafeHttpsUrl(_state.AssetDownloadUrl))
             {
                 _state.Status = "error";
-                _state.ErrorMessage = "该版本未提供应用内增量更新包，请点击「打开发布页」手动下载。";
+                _state.ErrorMessage = "该版本未附带可下载的便携版压缩包，请点击「打开发布页」手动下载。";
                 immediateErr = _state.ErrorMessage;
             }
             if (immediateErr != null)
@@ -651,8 +670,8 @@ public sealed class UpdateService : IDisposable
         EmitState();
 
         var versionTag = snap.LatestVersion ?? "latest";
-        var partPath = Path.Combine(_paths.UpdatesDir, $"HakimiPet-{versionTag}-update.zip.part");
-        var zipPath = Path.Combine(_paths.UpdatesDir, $"HakimiPet-{versionTag}-update.zip");
+        var partPath = Path.Combine(_paths.UpdatesDir, $"HakimiPet-{versionTag}.zip.part");
+        var zipPath = Path.Combine(_paths.UpdatesDir, $"HakimiPet-{versionTag}.zip");
         // Stage on the same drive as ProjectRoot so Phase 2 swap is an atomic same-volume rename
         var stagingRoot = Path.Combine(_paths.ProjectRoot, ".update-staging");
 
@@ -660,6 +679,7 @@ public sealed class UpdateService : IDisposable
         {
             EnsureInstallDirWritable(_paths.ProjectRoot);
             Directory.CreateDirectory(_paths.UpdatesDir);
+            EnsureEnoughDiskSpace(_paths.UpdatesDir, _paths.ProjectRoot, snap.AssetSizeBytes);
             TryDeleteFile(partPath);
             TryDeleteFile(zipPath);
 
@@ -871,6 +891,57 @@ public sealed class UpdateService : IDisposable
         }
     }
 
+    private static void EnsureEnoughDiskSpace(string updatesDir, string installDir, long archiveBytes)
+    {
+        if (archiveBytes <= 0) return;
+        try
+        {
+            var updRoot = Path.GetPathRoot(Path.GetFullPath(updatesDir));
+            var insRoot = Path.GetPathRoot(Path.GetFullPath(installDir));
+            if (string.IsNullOrEmpty(updRoot) || string.IsNullOrEmpty(insRoot)) return;
+
+            var downloadNeed = (long)(archiveBytes * 1.05);
+            var extractNeed = (long)(archiveBytes * 1.25);
+
+            if (string.Equals(updRoot, insRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                var drive = new DriveInfo(insRoot);
+                var totalNeed = downloadNeed + extractNeed;
+                if (drive.IsReady && drive.AvailableFreeSpace < totalNeed)
+                {
+                    var needGb = totalNeed / (1024d * 1024d * 1024d);
+                    var freeGb = drive.AvailableFreeSpace / (1024d * 1024d * 1024d);
+                    throw new IOException($"磁盘 {insRoot} 可用空间不足（至少需要约 {needGb:F1} GB，当前仅剩 {freeGb:F1} GB）。");
+                }
+            }
+            else
+            {
+                var updDrive = new DriveInfo(updRoot);
+                if (updDrive.IsReady && updDrive.AvailableFreeSpace < downloadNeed)
+                {
+                    var needGb = downloadNeed / (1024d * 1024d * 1024d);
+                    var freeGb = updDrive.AvailableFreeSpace / (1024d * 1024d * 1024d);
+                    throw new IOException($"临时目录所在磁盘 {updRoot} 可用空间不足（至少需要约 {needGb:F1} GB，当前仅剩 {freeGb:F1} GB）。");
+                }
+                var insDrive = new DriveInfo(insRoot);
+                if (insDrive.IsReady && insDrive.AvailableFreeSpace < extractNeed)
+                {
+                    var needGb = extractNeed / (1024d * 1024d * 1024d);
+                    var freeGb = insDrive.AvailableFreeSpace / (1024d * 1024d * 1024d);
+                    throw new IOException($"安装目录所在磁盘 {insRoot} 可用空间不足（至少需要约 {needGb:F1} GB，当前仅剩 {freeGb:F1} GB）。");
+                }
+            }
+        }
+        catch (IOException)
+        {
+            throw;
+        }
+        catch
+        {
+            // Ignore non-standard / UNC paths where DriveInfo is unsupported
+        }
+    }
+
     private static bool IsSafeHttpsUrl(string? url)
     {
         return !string.IsNullOrWhiteSpace(url) &&
@@ -950,9 +1021,9 @@ if (Test-Path -LiteralPath $backupDir) {
 }
 New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
 
-# Collect items to swap from StagingDir, NEVER touching assets-optimized
+# Collect all top-level items from StagingDir (same-volume rename swaps assets-optimized atomically too)
 $stagedItems = Get-ChildItem -LiteralPath $StagingDir -Force | Where-Object {
-    $_.Name -ine 'assets-optimized' -and $_.Name -ine '.update-backup' -and $_.Name -ine '.update-staging'
+    $_.Name -ine '.update-backup' -and $_.Name -ine '.update-staging'
 }
 
 $backedUp = New-Object System.Collections.Generic.List[string]

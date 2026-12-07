@@ -21,7 +21,7 @@
 
 ---
 
-> 💡 **普通用户免安装下载**：无需配置 Node.js 或 .NET 环境，直接前往 **[GitHub Releases](https://github.com/Hiyori0520/HakimiPet/releases/latest)** 下载最新版完整便携包（`HakimiPet-v*-win-x64.zip`），完整解压到任意文件夹后双击 **`HakimiPet.exe`** 即可运行；后续新版本支持在应用内一键增量升级！
+> 💡 **普通用户免安装下载**：无需配置 Node.js 或 .NET 环境，直接前往 **[GitHub Releases](https://github.com/Hiyori0520/HakimiPet/releases/latest)** 下载最新版完整便携包（`HakimiPet-v*-win-x64.zip`），完整解压到任意文件夹后双击 **`HakimiPet.exe`** 即可运行；后续新版本支持在应用内一键检查并更新！
 
 ## 📖 项目简介
 
@@ -30,6 +30,36 @@
 - **高帧率混合动画引擎**：单 WebGL2 上下文无缝融合 **100 套 Real-ESRGAN 2x 超分雪碧图** 与 **51 套 Live2D 风格网格形变立绘（共 151 组动作）**，支持像素级不透明命中检测与透明区域零延迟鼠标穿透。
 - **多 AI 编程引擎实时感知**：原生只读监控 **Antigravity、OpenAI Codex CLI、Claude Code、DeepSeek Harness (`dsh`)、GitHub Copilot CLI** 五大工具的工作态、工具调用、5h/周配额余量与 24h Token 消耗，并提供通用本地 HTTP Hook 接口。
 - **全功能桌面陪伴中心**：内置多协议流式 AI 对话、4 套性格人设 + 自定义人设编辑器、11 类桌面场景随机吐槽、专注番茄钟、全屏游戏/影音自动免打扰、离线公农历节日节气与作息提醒。
+
+---
+
+## 🖼️ 界面与功能模块预览
+
+### 桌宠主界面、头顶状态胶囊与快捷右键面板
+
+| 桌宠主视图 + 头顶胶囊 + 左侧 Bento 多引擎看板 | 玻璃拟态快捷右键面板（主题 / 开关 / 表演抽屉） |
+| :---: | :---: |
+| ![桌宠与 Bento 多引擎看板](docs/screenshots/pet-hud-bento.png) | ![玻璃拟态右键面板](docs/screenshots/pet-context-menu.png) |
+
+### 控制中心功能模块（`Alt + Space` 一键呼出）
+
+| 💬 AI 流式对话（支持思考过程折叠） | ⚡ 五大 AI 引擎监控与本地 HTTP Hook |
+| :---: | :---: |
+| ![AI 流式对话](docs/screenshots/panel-chat.png) | ![多引擎监控与 Hook](docs/screenshots/panel-monitors.png) |
+
+| 🎬 151 组动作图鉴（2x 超分雪碧图 + Live2D） | 🍅 环形番茄钟、智能免打扰与场景吐槽 |
+| :---: | :---: |
+| ![151 动作图鉴](docs/screenshots/panel-gallery.png) | ![专注番茄钟与系统感知](docs/screenshots/panel-focus.png) |
+
+| 🏮 全年离线公农历节日与日常作息 | 🎨 8 套深浅主题配色与自定义人设编辑器 |
+| :---: | :---: |
+| ![离线农历节日与作息](docs/screenshots/panel-calendar.png) | ![主题换肤与人设定制](docs/screenshots/panel-settings.png) |
+
+<p align="center">
+  <img src="docs/screenshots/panel-settings-update.png" width="88%" alt="窗口行为与内置自动检查更新" />
+  <br />
+  <sub>⚙ 桌宠窗口行为（缩放 / 贴边探头 / 开机自启 / 随 Antigravity 启停）与内置自动检查更新</sub>
+</p>
 
 ---
 
@@ -57,7 +87,7 @@
 - **环形番茄钟**：支持专注 / 短休 / 长休循环、暂停/跳过/重置、提示音与每日专注次数/时长持久化统计。
 - **智能免打扰与健康提醒**：基于 Win32 实时检测全屏游戏、全屏视频/演示及锁屏并自动隐藏免打扰；键鼠空闲 AFK 自动进入沉眠并在归来时唤醒问候；内置久坐与喝水提醒。
 - **全年离线公农历与作息引擎**：基于 `lunar-javascript` 离线识别春节、元宵、清明、端午、七夕、中秋、重阳、冬至、腊八、万圣节、圣诞节、元旦、24 节气、自定义生日及早午晚餐/深夜熬夜提醒。
-- **主题、自更新与联动守护**：内置 8 套深色/浅色主题预设 + 任意 Hex 主色派生配色（系统托盘右键菜单同步换肤）；支持普通开机自启、极低占用的**跟随 Antigravity 自动启停守护模式**（`--agy-guard`），以及**启动自动静默检查更新与 ~70 MB 一键增量升级**（完整保留 1.25 GB 高清图集与个人配置，失败自动回滚）。
+- **主题、自更新与联动守护**：内置 8 套深色/浅色主题预设 + 任意 Hex 主色派生配色（系统托盘右键菜单同步换肤）；支持普通开机自启、极低占用的**跟随 Antigravity 自动启停守护模式**（`--agy-guard`），以及**启动自动静默检查更新与一键应用内升级**（完整保留个人配置与聊天记录，失败自动回滚）。
 
 ---
 
@@ -102,22 +132,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/create-shortcut.ps1
 
 ---
 
-## 📦 便携版打包与增量更新包
+## 📦 便携版打包与发布
 
-双击根目录 **`一键打包便携版.cmd`**，或直接调用 `tools/package-release.mjs` 即可在 `dist-release/` 下生成免配置便携包（默认内置独立 `.NET` 运行时与一键卸载工具 `UninstallHakimiPet.exe`）：
+双击根目录 **`一键打包便携版.cmd`**，或直接调用 `tools/package-release.mjs` 即可在 `dist-release/` 下生成单一完整免安装便携包 `HakimiPet-v<版本号>-win-x64.zip`（内置 2x 超分高清图集、51 套 Live2D 立绘、独立 `.NET` 运行时与一键卸载工具 `UninstallHakimiPet.exe`，并自动输出 SHA-256，同时直接用于新用户下载与应用内自动更新）：
 
 ```powershell
 # 打包 2x 超分完整免安装便携版（默认内置运行时；加 --no-self-contained 可生成轻量框架依赖版）
-node tools/package-release.mjs --tier hd
-
-# 打包约 84 MB 的应用内增量更新包（含运行时与界面，不含 1.25 GB 高清图集，自动输出 SHA-256）
-node tools/package-release.mjs --tier update
+node tools/package-release.mjs
 ```
-
-| 打包模式 | 适用场景 | 说明 |
-| --- | --- | --- |
-| `hd`（默认） | 🆕 首次下载安装 | 完整免安装便携包（约 1.34 GB，含 Real-ESRGAN 2x AI 超分全套雪碧图 + 51 套 Live2D 立绘 + `.NET` 运行时），解压即用 |
-| `update` | ⬆️ 老用户应用内一键升级 | 程序增量更新包（约 84 MB，含完整 `.NET` 运行时 + 界面 + Live2D 资源，**不含 1.25 GB 高清图集**），上传至 GitHub Release 即可供客户端一键自动热更新 |
 
 > **卸载说明**：双击根目录或便携包内的 `UninstallHakimiPet.exe`，即可自动停止运行实例与 `--agy-guard` 守护进程、清理注册表自启项与桌面/开始菜单快捷方式，并支持自由选择保留或清除个人配置数据（内置源码目录与共享目录防误删保护）。
 
@@ -153,11 +175,12 @@ HakimiPet/
 ├── src-ui/                   # React 19 + TypeScript + Vite 前端（WebGL2 混合渲染引擎、桌宠主视图、6 标签控制中心）
 ├── assets-ui/                # 应用图标、贴边探头立绘、20 张状态表情贴纸与 51 套 Live2D 分层绑骨资源
 ├── assets-optimized/         # 运行时动作清单 manifest.json 及雪碧图集（native 1x 原画 / hd 2x 超分）
+├── docs/screenshots/         # README 功能模块展示截图
 ├── Character/                # 100 组原始动画 WebP 源素材（供离线重建与切片图集使用）
-├── tools/                    # 便携版与增量包打包脚本、快捷方式生成脚本、单文件卸载/启动器源码与离线超分工具链
+├── tools/                    # 便携版打包脚本、快捷方式生成脚本、单文件卸载/启动器源码与离线超分工具链
 ├── UninstallHakimiPet.exe    # 免依赖单文件安全卸载工具
 ├── 创建快捷方式.cmd           # 一键生成根目录无黑框快捷方式 HakimiPet.lnk
-├── 一键打包便携版.cmd         # 交互式打包完整便携版（hd）与增量更新包（update）
+├── 一键打包便携版.cmd         # 一键打包 2x 超分完整免安装便携版（兼作自动更新包）
 └── PROJECT_STRUCTURE.md      # 逐目录、逐文件完整架构与职责说明文档
 ```
 

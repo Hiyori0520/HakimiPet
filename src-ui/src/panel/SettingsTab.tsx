@@ -717,10 +717,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 <strong>🎉 新版本可用：{updateState.releaseName || `v${updateState.latestVersion}`}</strong>
                 <div className="update-hint">
                   {updateState.canInAppUpdate
-                    ? `增量程序包 ${updateState.assetName ?? ''}（约 ${formatByteSize(updateState.assetSizeBytes)}）· 完整保留 1.25 GB 高清图集与个人配置`
+                    ? `完整便携包 ${updateState.assetName ?? ''}（约 ${formatByteSize(updateState.assetSizeBytes)}）· 升级过程完整保留个人配置与聊天记录`
                     : updateState.isDevWorkspace
                       ? '当前运行于源码开发目录，已启用防覆盖保护，请使用 git pull 或前往 GitHub 发布页查看。'
-                      : '该版本未附带应用内增量更新包（-update.zip），请点击右侧前往 GitHub 发布页下载。'}
+                      : '该版本未附带可下载的便携版压缩包，请点击右侧前往 GitHub 发布页查看。'}
                 </div>
               </div>
               {updateState.releaseNotes && (
@@ -759,7 +759,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           <div className="update-box">
             <div className="update-box-head">
               <strong>
-                ⬇ 正在下载 v{updateState.latestVersion} 更新包… {updateState.percent}%
+                ⬇ 正在下载 v{updateState.latestVersion} 完整包… {updateState.percent}%
               </strong>
               <button type="button" className="btn-ghost btn-sm" onClick={onCancelUpdate}>
                 取消下载
@@ -777,8 +777,8 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
         {updateStatus === 'verifying' && (
           <div className="update-box">
-            <strong>🔒 正在校验 SHA-256 哈希与更新包完整性…</strong>
-            <div className="update-hint">校验通过后将自动替换程序文件并重启，1.25 GB 高清图集与设置保持不变。</div>
+            <strong>🔒 正在校验 SHA-256 并解压新版完整包…</strong>
+            <div className="update-hint">完整包体积较大，解压可能需要数秒；完成后将自动替换并重启，全部个人配置保持不变。</div>
           </div>
         )}
 

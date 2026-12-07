@@ -1,7 +1,6 @@
-// One-click Windows Portable & Incremental Update Packager for HakimiPet
+// One-click Windows Portable Packager for HakimiPet
 // Usage:
-//   node tools/package-release.mjs --tier hd       (2x Real-ESRGAN HD full portable + bundled .NET runtime, default)
-//   node tools/package-release.mjs --tier update   (in-app updater bundle ~84MB: bin + ui + assets-ui + tools, excludes 1.25GB assets-optimized)
+//   node tools/package-release.mjs                  (2x Real-ESRGAN HD full portable + bundled .NET runtime)
 //   Optional flags:
 //     --version X.Y.Z      Override <Version> read from src-host/HakimiPet.Host.csproj
 //     --no-self-contained  Build smaller framework-dependent zip (requires .NET 11 Desktop Runtime installed)
@@ -34,16 +33,10 @@ function readAppVersion() {
   return '1.0.0';
 }
 
-const TIER = readArg('--tier', 'hd').toLowerCase();
 const APP_VERSION = readAppVersion();
 const SELF_CONTAINED = !args.includes('--no-self-contained');
 const SKIP_BUILD = args.includes('--skip-build');
 const NO_RESTORE = args.includes('--no-restore');
-
-if (!['hd', 'update'].includes(TIER)) {
-  console.error(`Invalid --tier "${TIER}". Use hd | update`);
-  process.exit(1);
-}
 
 const DIST_ROOT = path.join(ROOT, 'dist-release');
 const HAS_CUSTOM_NAME = args.includes('--name');
@@ -51,9 +44,7 @@ const PKG_NAME = readArg('--name', 'HakimiPet');
 const PKG_DIR = path.join(DIST_ROOT, PKG_NAME);
 const ZIP_PATH = HAS_CUSTOM_NAME
   ? path.join(DIST_ROOT, `${PKG_NAME}.zip`)
-  : TIER === 'update'
-    ? path.join(DIST_ROOT, `HakimiPet-v${APP_VERSION}-win-x64-update.zip`)
-    : path.join(DIST_ROOT, `HakimiPet-v${APP_VERSION}-win-x64.zip`);
+  : path.join(DIST_ROOT, `HakimiPet-v${APP_VERSION}-win-x64.zip`);
 
 function run(cmd, cmdArgs, cwd = ROOT) {
   console.log(`> ${cmd} ${cmdArgs.join(' ')}`);
@@ -153,7 +144,7 @@ async function prepareHdAssets(pkgAssetsDir) {
 }
 
 async function main() {
-  console.log(`\n=== Packaging HakimiPet v${APP_VERSION} (${TIER}${SELF_CONTAINED ? ', self-contained' : ''}) ===`);
+  console.log(`\n=== Packaging HakimiPet v${APP_VERSION} (hd${SELF_CONTAINED ? ', self-contained' : ''}) ===`);
 
   await ensureUtilityExes();
 
@@ -198,29 +189,22 @@ async function main() {
   await copyDir(path.join(ROOT, 'assets-ui'), path.join(PKG_DIR, 'assets-ui'));
   await fs.copyFile(path.join(ROOT, 'UninstallHakimiPet.exe'), path.join(PKG_DIR, 'UninstallHakimiPet.exe'));
 
-  if (TIER === 'hd') {
-    await prepareHdAssets(path.join(PKG_DIR, 'assets-optimized'));
-  }
+  await prepareHdAssets(path.join(PKG_DIR, 'assets-optimized'));
 
-  const updateTip =
-    TIER === 'update'
-      ? '\r\n【增量更新包说明】\r\n本压缩包仅供 HakimiPet 应用内自动更新或老用户覆盖升级使用（不含 1.25 GB 的 assets-optimized 高清图集）。如手动更新，请先退出桌宠后将包内文件覆盖解压到原安装目录，已有的高清图集与个人配置会完整保留。\r\n'
-      : '';
-
-  const readme = `HakimiPet 哈基米桌宠 v${APP_VERSION} (${TIER === 'update' ? '程序增量更新包' : '2x 超分完整免安装版'}${SELF_CONTAINED ? ' · 内置运行时' : ' · 需 .NET 11'})
+  const readme = `HakimiPet 哈基米桌宠 v${APP_VERSION} (2x 超分完整免安装版${SELF_CONTAINED ? ' · 内置运行时' : ' · 需 .NET 11'})
 =============================================
 
 【重要提示】
 请先将整个 ZIP 压缩包【完整解压】到任意固定文件夹后再运行，切勿在压缩包预览窗口内直接双击！
 请保持 HakimiPet.exe 与 bin、ui、assets-ui、assets-optimized 文件夹在同一目录（需要桌面图标请右键 HakimiPet.exe → 创建桌面快捷方式）。
-${updateTip}
+
 【快速启动】
 直接双击「HakimiPet.exe」即可运行（无黑框）。
 系统要求：Windows 10/11 (64位) + Edge WebView2 Runtime（Win11 自带，Win10 如缺失请安装微软官方 Evergreen 版）${SELF_CONTAINED ? '（已内置 .NET 运行时，无需额外安装）' : ' + .NET 11 Desktop Runtime'}。
 个人配置与聊天记录自动保存在你的电脑 %LOCALAPPDATA%\\HakimiPet\\ 目录，不包含打包者的任何密钥或隐私数据。
 
 【内置自动更新与卸载】
-- 应用内自动检查更新：控制中心（Alt+Space）→「设置与关于」可一键检查并下载增量更新包（约 84 MB），保留 1.25 GB 高清图集与全部个人配置，异常自动回滚。
+- 应用内自动检查更新：控制中心（Alt+Space）→「设置与关于」可一键检查并下载新版完整包，自动完成校验与替换，保留全部个人配置，异常自动回滚。
 - UninstallHakimiPet.exe：一键卸载工具。自动停止桌宠与后台守护进程、移除开机自启/AGY 联动注册表项、清理桌面/开始菜单快捷方式，并可选保留或删除个人配置与 AI 密钥。
 
 【核心玩法】
@@ -230,8 +214,7 @@ ${updateTip}
 `;
   await fs.writeFile(path.join(PKG_DIR, '使用说明.txt'), readme, 'utf8');
 
-  const compression = TIER === 'update' ? 'Optimal' : 'Fastest';
-  zipDir(PKG_DIR, ZIP_PATH, true, compression);
+  zipDir(PKG_DIR, ZIP_PATH, true, 'Fastest');
 
   const folderMB = ((await dirSizeBytes(PKG_DIR)) / (1024 * 1024)).toFixed(1);
   const zipBytes = (await fs.stat(ZIP_PATH)).size;

@@ -22,7 +22,7 @@ HakimiPet 采用 **「.NET 11 原生宿主 + Edge WebView2 + React 19 + WebGL2 �
 HakimiPet/
 ├── HakimiPet.lnk                # 无黑框直启快捷方式（双击直接启动桌宠，由「创建快捷方式.cmd」本地生成，已忽略）
 ├── 创建快捷方式.cmd             # 一键重新生成 HakimiPet.lnk
-├── 一键打包便携版.cmd           # 交互式打包 2x 超分完整便携版（hd）与约 84 MB 增量更新包（update）
+├── 一键打包便携版.cmd           # 一键打包 2x 超分完整免安装便携版（单一发布包，兼作应用内更新包）
 ├── UninstallHakimiPet.exe       # 免依赖一键卸载工具（含源码目录 & 共享目录误删保护）
 ├── README.md                    # GitHub 仓库主页说明与快速上手文档
 ├── PROJECT_STRUCTURE.md         # 本文档：项目目录与文件职责说明
@@ -31,6 +31,7 @@ HakimiPet/
 ├── src-ui/                      # React 19 + TypeScript + Vite + WebGL2 前端源码
 ├── assets-ui/                   # 运行时 UI 图标、贴边立绘、表情贴纸与 51 套 Live2D 绑骨资源
 ├── assets-optimized/            # 运行时渲染用的雪碧图集与动作清单（2x HD / 原画 native）
+├── docs/screenshots/            # README 使用的功能模块展示截图
 ├── Character/                   # 100 组原始动画 WebP 源素材（仅用于离线重建图集）
 ├── tools/                       # 快捷方式脚本、便携打包器、素材切片与 2x 超分工具链
 └── dist-release/                # 便携版打包输出目录（运行「一键打包便携版.cmd」生成）
@@ -44,7 +45,7 @@ HakimiPet/
 | --- | --- |
 | `HakimiPet.lnk` | 项目内直启快捷方式，直接指向 Release 版 `HakimiPet.exe` 并绑定 `assets-ui\app.ico`，双击启动无黑框闪烁（由 `.gitignore` 排除，本地通过「创建快捷方式.cmd」生成）。 |
 | `创建快捷方式.cmd` | 双击调用 `tools\create-shortcut.ps1` 重新生成 `HakimiPet.lnk`（移动目录或重新编译后可用）。 |
-| `一键打包便携版.cmd` | 交互选择打包 **2x 超分完整便携版 (`hd`)** 或 **约 84 MB 程序增量更新包 (`update`)**，调用 `tools\package-release.mjs` 输出至 `dist-release/`。 |
+| `一键打包便携版.cmd` | 交互选择运行时模式并打包单一 **2x 超分完整免安装便携版**，调用 `tools\package-release.mjs` 输出至 `dist-release/`。 |
 | `UninstallHakimiPet.exe` | 独立单文件一键卸载工具（.NET Framework 4.x，无需 .NET 11）：停止桌宠与 `--agy-guard`、清理自启注册表与外部快捷方式、可选保留/删除 `%LOCALAPPDATA%\HakimiPet\`，并自动保护源码目录与桌面/下载等共享目录不被整文件夹误删。打包便携版时自动内置。 |
 | `README.md` | GitHub 主页说明文档（功能概览、快捷交互、下载安装与构建打包指南）。 |
 | `PROJECT_STRUCTURE.md` | 本项目完整结构、模块与文件说明文档。 |
@@ -96,7 +97,7 @@ HakimiPet/
 | `src-host/Services/PomodoroService.cs` | 番茄钟计时引擎：支持专注 / 短休 / 长休循环、暂停/继续/跳过/重置、系统提示音，并将每日专注完成次数与分钟数持久化到 `focus-stats.json`。 |
 | `src-host/Services/SystemSenseService.cs` | 系统环境感知引擎：基于 Win32 检测全屏游戏/视频/演示与锁屏自动免打扰隐藏、前台 IDE/游戏应用分类、键鼠空闲 AFK 沉眠与归来唤醒、以及久坐/喝水健康提醒。 |
 | `src-host/Services/ThemedMenuRenderer.cs` | 系统托盘菜单主题渲染器：自定义扁平圆角 WinForms `ContextMenuStrip` 外观，与前端 8 套深浅主题及自定义强调色实时保持一致。 |
-| `src-host/Services/UpdateService.cs` | 应用内自动检查更新与增量升级引擎：支持启动静默检查 GitHub Releases、SemVer 比对、`-update.zip` 匹配与 SHA-256 校验、流式下载进度/取消、Zip-Slip 防护，以及两阶段安全热替换与异常自动回滚（保留 1.25 GB `assets-optimized/` 与个人数据）。 |
+| `src-host/Services/UpdateService.cs` | 应用内自动检查更新与升级引擎：支持启动静默检查 GitHub Releases、SemVer 比对、统一完整便携包（`*-win-x64.zip`）匹配与 GitHub 原生 `digest`/SHA-256 校验、磁盘空间预检、流式下载进度/取消、Zip-Slip 防护，以及两阶段安全热替换与异常自动回滚（保留个人数据）。 |
 | `src-host/Services/Win32.cs` | Win32 P/Invoke 封装：透明窗口点击穿透（`WS_EX_TRANSPARENT` / `WS_EX_TOOLWINDOW`）、置顶定位、DPI 获取、全局热键注册、Windows 深色标题栏（`DwmSetWindowAttribute`）、全屏通知状态与窗口覆盖检测、系统键鼠空闲时长（`GetLastInputInfo`）。 |
 
 ---
@@ -200,7 +201,7 @@ HakimiPet/
 | 路径 | 作用说明 |
 | --- | --- |
 | `tools/create-shortcut.ps1` | PowerShell 快捷方式生成器：自动查找 `HakimiPet.exe` 并在项目根目录创建 `HakimiPet.lnk`（支持可选 `-AlsoDesktop`、`-AlsoStartMenu` 参数）。 |
-| `tools/package-release.mjs` | 便携版与增量更新包一键打包脚本：支持 `--tier hd`（2x 超分完整免安装版）与 `--tier update`（约 84 MB 增量更新包，自动读取 `.csproj` `<Version>` 并输出 SHA-256），自动内置 `UninstallHakimiPet.exe` 与 `HakimiPetLauncher.exe`。 |
+| `tools/package-release.mjs` | 便携版一键打包脚本：统一打包 2x 超分完整免安装版（`HakimiPet-v<版本号>-win-x64.zip`，自动读取 `.csproj` `<Version>` 并输出 SHA-256），自动内置 `UninstallHakimiPet.exe` 与 `HakimiPetLauncher.exe`。 |
 | `tools/utilities/` | `UninstallHakimiPet.cs`、`HakimiPetLauncher.cs`、`app.manifest` 与 `build-tools.ps1`（使用系统自带 `csc.exe` 重编译单文件卸载器与启动器）。 |
 | `tools/build-assets/package.json` | 离线图集构建工具包配置（仅依赖图像处理库 `sharp`）。 |
 | `tools/build-assets/action-catalog.mjs` | 100 组原始动画的语义元数据字典（ID、分类、标签、工作态、钱袋档位、节日与作息映射）。 |
@@ -240,7 +241,6 @@ dotnet build D:\Work\HakimiPet\src-host\HakimiPet.Host.csproj -c Release
 # 3. 重建项目内无黑框快捷方式（如需同时放到桌面可加 -AlsoDesktop）
 powershell -NoProfile -ExecutionPolicy Bypass -File D:\Work\HakimiPet\tools\create-shortcut.ps1
 
-# 4. 打包便携版（hd 完整版 / update 增量更新包）
-node D:\Work\HakimiPet\tools\package-release.mjs --tier hd
-node D:\Work\HakimiPet\tools\package-release.mjs --tier update
+# 4. 打包统一完整免安装便携版（自动输出 SHA-256）
+node D:\Work\HakimiPet\tools\package-release.mjs
 ```
