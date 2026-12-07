@@ -98,35 +98,26 @@ dotnet build src-host/HakimiPet.Host.csproj -c Release
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/create-shortcut.ps1
 ```
 
-构建完成后，直接双击根目录生成的 **`HakimiPet.lnk`** 或运行 **`启动HakimiPet.cmd`** 即可启动桌宠。
+构建完成后，直接双击根目录生成的 **`HakimiPet.lnk`**（或运行 `src-host\bin\Release\net11.0-windows10.0.19041.0\HakimiPet.exe`）即可启动桌宠。
 
 ---
 
-## 📦 便携版打包与清晰度资源档位
+## 📦 便携版打包与增量更新包
 
-双击根目录 **`一键打包便携版.cmd`**，或直接调用 `tools/package-release.mjs` 即可在 `dist-release/` 下生成免配置便携包（默认内置独立 `.NET` 运行时、一键卸载工具 `UninstallHakimiPet.exe` 与清晰度配置工具 `HakimiPetAssetSetup.exe`）：
+双击根目录 **`一键打包便携版.cmd`**，或直接调用 `tools/package-release.mjs` 即可在 `dist-release/` 下生成免配置便携包（默认内置独立 `.NET` 运行时与一键卸载工具 `UninstallHakimiPet.exe`）：
 
 ```powershell
-# 打包指定清晰度档位的独立便携版（默认内置运行时；加 --no-self-contained 可生成轻量框架依赖版）
-node tools/package-release.mjs --tier native
-node tools/package-release.mjs --tier compact
+# 打包 2x 超分完整免安装便携版（默认内置运行时；加 --no-self-contained 可生成轻量框架依赖版）
 node tools/package-release.mjs --tier hd
-node tools/package-release.mjs --tier lite
 
-# 打包约 70 MB 的应用内增量更新包（含运行时与界面，不含 1.25 GB 高清图集，自动输出 SHA-256）
+# 打包约 84 MB 的应用内增量更新包（含运行时与界面，不含 1.25 GB 高清图集，自动输出 SHA-256）
 node tools/package-release.mjs --tier update
-
-# 仅打包独立清晰度资源 ZIP 并自动计算体积与 SHA-256 回填至 asset-sources.json
-node tools/package-release.mjs --asset-packs compact,native,hd
 ```
 
-| 档位标识 | 适用场景 | 说明 |
+| 打包模式 | 适用场景 | 说明 |
 | --- | --- | --- |
-| `compact` | 轻薄本 / 核显 / 快速分发 | 最大帧高压缩至 220px，低显存占用、小体积 |
-| `native` | **推荐默认** / 1080p–2K 日常挂机 | 1x 原始无损雪碧图（约 298 MB），画质与内存均衡 |
-| `hd` | 2K / 4K 大屏旗舰 | Real-ESRGAN 2x AI 超分雪碧图（约 1.25 GB），放大依然锐利 |
-| `update` | 老用户应用内增量升级 | 含完整 `.NET` 运行时 + 界面 + Live2D 资源（约 70 MB），**不含 1.25 GB 高清图集**，上传至 GitHub Release 即可供客户端一键自动更新 |
-| `lite` | 纯本体分发 + 按需选装 | 不捆绑雪碧图，用户运行包内 `HakimiPetAssetSetup.exe` 可在线下载或导入本地资源 ZIP |
+| `hd`（默认） | 🆕 首次下载安装 | 完整免安装便携包（约 1.34 GB，含 Real-ESRGAN 2x AI 超分全套雪碧图 + 51 套 Live2D 立绘 + `.NET` 运行时），解压即用 |
+| `update` | ⬆️ 老用户应用内一键升级 | 程序增量更新包（约 84 MB，含完整 `.NET` 运行时 + 界面 + Live2D 资源，**不含 1.25 GB 高清图集**），上传至 GitHub Release 即可供客户端一键自动热更新 |
 
 > **卸载说明**：双击根目录或便携包内的 `UninstallHakimiPet.exe`，即可自动停止运行实例与 `--agy-guard` 守护进程、清理注册表自启项与桌面/开始菜单快捷方式，并支持自由选择保留或清除个人配置数据（内置源码目录与共享目录防误删保护）。
 
@@ -163,13 +154,10 @@ HakimiPet/
 ├── assets-ui/                # 应用图标、贴边探头立绘、20 张状态表情贴纸与 51 套 Live2D 分层绑骨资源
 ├── assets-optimized/         # 运行时动作清单 manifest.json 及雪碧图集（native 1x 原画 / hd 2x 超分）
 ├── Character/                # 100 组原始动画 WebP 源素材（供离线重建与切片图集使用）
-├── tools/                    # 便携版打包脚本、快捷方式生成脚本、单文件卸载/资源安装器源码与离线超分工具链
-├── asset-sources.json        # 三档清晰度资源包直链 URL 与 SHA-256 校验配置
-├── HakimiPetAssetSetup.exe   # 免依赖单文件清晰度资源下载与本地 ZIP 导入工具
+├── tools/                    # 便携版与增量包打包脚本、快捷方式生成脚本、单文件卸载/启动器源码与离线超分工具链
 ├── UninstallHakimiPet.exe    # 免依赖单文件安全卸载工具
-├── 启动HakimiPet.cmd          # 命令行启动入口
 ├── 创建快捷方式.cmd           # 一键生成根目录无黑框快捷方式 HakimiPet.lnk
-├── 一键打包便携版.cmd         # 交互式便携版与清晰度资源包打包入口
+├── 一键打包便携版.cmd         # 交互式打包完整便携版（hd）与增量更新包（update）
 └── PROJECT_STRUCTURE.md      # 逐目录、逐文件完整架构与职责说明文档
 ```
 

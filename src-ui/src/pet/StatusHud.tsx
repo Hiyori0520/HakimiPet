@@ -188,7 +188,7 @@ const FOOT_MARGIN_BOTTOM_CSS = 14;
 const DESKTOP_VISIBLE_HEIGHT_1X = 301; // measured opaque height of idle_breathe at scale=1 (300.5px)
 const EDGE_PEEK_MAX_ASPECT = 0.567; // widest hover peek sprite (363 / 640)
 
-export interface EdgeLayoutMetrics {
+interface EdgeLayoutMetrics {
   imgHeight: number;
   imgTop: number;
   peekWidth: number;

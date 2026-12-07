@@ -63,37 +63,6 @@ internal static class Program
 
         var manifestPath = Path.Combine(paths.AssetsOptimizedDir, "manifest.json");
         var hasUiAndUiAssets = Directory.Exists(paths.UiDistDir) && Directory.Exists(paths.AssetsUiDir);
-        var assetSetupExe = Path.Combine(paths.ProjectRoot, "HakimiPetAssetSetup.exe");
-
-        if (hasUiAndUiAssets && !File.Exists(manifestPath) && File.Exists(assetSetupExe))
-        {
-            var choice = System.Windows.MessageBox.Show(
-                "尚未安装清晰度素材包（compact / native / hd）。\n\n是否立即打开「HakimiPetAssetSetup.exe」选择清晰度并在线下载或导入本地 ZIP 资源包？",
-                "HakimiPet 首次素材配置",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Information);
-            if (choice == MessageBoxResult.Yes)
-            {
-                try
-                {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = assetSetupExe,
-                        WorkingDirectory = paths.ProjectRoot,
-                        UseShellExecute = true,
-                    });
-                }
-                catch (Exception ex)
-                {
-                    System.Windows.MessageBox.Show(
-                        $"无法启动素材配置工具：{ex.Message}",
-                        "HakimiPet 启动提示",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
-                }
-            }
-            return;
-        }
 
         if (!hasUiAndUiAssets || !File.Exists(manifestPath))
         {

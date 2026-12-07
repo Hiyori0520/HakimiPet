@@ -20,15 +20,13 @@ HakimiPet 采用 **「.NET 11 原生宿主 + Edge WebView2 + React 19 + WebGL2 �
 
 ```text
 HakimiPet/
-├── HakimiPet.lnk                # 无黑框直启快捷方式（双击直接启动桌宠）
-├── 启动HakimiPet.cmd            # 命令行兼容启动脚本
+├── HakimiPet.lnk                # 无黑框直启快捷方式（双击直接启动桌宠，由「创建快捷方式.cmd」本地生成，已忽略）
 ├── 创建快捷方式.cmd             # 一键重新生成 HakimiPet.lnk
-├── 一键打包便携版.cmd           # 交互式打包便携版（native / compact / hd / lite）与独立清晰度资源包
+├── 一键打包便携版.cmd           # 交互式打包 2x 超分完整便携版（hd）与约 84 MB 增量更新包（update）
 ├── UninstallHakimiPet.exe       # 免依赖一键卸载工具（含源码目录 & 共享目录误删保护）
-├── HakimiPetAssetSetup.exe      # 免依赖清晰度素材下载与配置工具（直链下载 / 远程配置 / 本地 ZIP 导入）
-├── asset-sources.json           # 清晰度资源包直链 URL 与 SHA-256 校验配置
+├── README.md                    # GitHub 仓库主页说明与快速上手文档
 ├── PROJECT_STRUCTURE.md         # 本文档：项目目录与文件职责说明
-├── .gitignore                   # Git 忽略规则（排除编译产物、依赖和打包输出）
+├── .gitignore                   # Git 忽略规则（排除编译产物、依赖、快捷方式和打包输出）
 ├── src-host/                    # .NET 11 (WPF + WinForms + WebView2) 原生宿主源码
 ├── src-ui/                      # React 19 + TypeScript + Vite + WebGL2 前端源码
 ├── assets-ui/                   # 运行时 UI 图标、贴边立绘、表情贴纸与 51 套 Live2D 绑骨资源
@@ -44,15 +42,13 @@ HakimiPet/
 
 | 文件 | 作用说明 |
 | --- | --- |
-| `HakimiPet.lnk` | 项目内直启快捷方式，直接指向 Release 版 `HakimiPet.exe` 并绑定 `assets-ui\app.ico`，双击启动无黑框闪烁。 |
-| `启动HakimiPet.cmd` | 传统批处理启动入口，检查并启动 `src-host\bin\Release\...\HakimiPet.exe`。 |
+| `HakimiPet.lnk` | 项目内直启快捷方式，直接指向 Release 版 `HakimiPet.exe` 并绑定 `assets-ui\app.ico`，双击启动无黑框闪烁（由 `.gitignore` 排除，本地通过「创建快捷方式.cmd」生成）。 |
 | `创建快捷方式.cmd` | 双击调用 `tools\create-shortcut.ps1` 重新生成 `HakimiPet.lnk`（移动目录或重新编译后可用）。 |
-| `一键打包便携版.cmd` | 交互选择资源档位（`native` / `compact` / `hd` / `lite`）或生成独立清晰度资源包 ZIP，调用 `tools\package-release.mjs` 输出至 `dist-release/`。 |
+| `一键打包便携版.cmd` | 交互选择打包 **2x 超分完整便携版 (`hd`)** 或 **约 84 MB 程序增量更新包 (`update`)**，调用 `tools\package-release.mjs` 输出至 `dist-release/`。 |
 | `UninstallHakimiPet.exe` | 独立单文件一键卸载工具（.NET Framework 4.x，无需 .NET 11）：停止桌宠与 `--agy-guard`、清理自启注册表与外部快捷方式、可选保留/删除 `%LOCALAPPDATA%\HakimiPet\`，并自动保护源码目录与桌面/下载等共享目录不被整文件夹误删。打包便携版时自动内置。 |
-| `HakimiPetAssetSetup.exe` | 独立单文件清晰度下载与配置工具：支持读取 `asset-sources.json`、刷新远程配置、在线流式下载（含 SHA-256 校验与进度/取消）或导入本地 ZIP 资源包，原子切换 `compact` / `native` / `hd` 档位。打包便携版时自动内置。 |
-| `asset-sources.json` | 3 档清晰度资源包（`compact` / `native` / `hd`）的下载直链 URL、远程配置 URL、体积与 SHA-256 校验清单。 |
+| `README.md` | GitHub 主页说明文档（功能概览、快捷交互、下载安装与构建打包指南）。 |
 | `PROJECT_STRUCTURE.md` | 本项目完整结构、模块与文件说明文档。 |
-| `.gitignore` | 忽略 `node_modules/`、`src-ui/dist/`、`src-host/bin/`、`src-host/obj/`、`dist-release/` 等生成产物。 |
+| `.gitignore` | 忽略 `node_modules/`、`src-ui/dist/`、`src-host/bin/`、`src-host/obj/`、`dist-release/`、`*.lnk` 等生成产物。 |
 
 ---
 
@@ -100,6 +96,7 @@ HakimiPet/
 | `src-host/Services/PomodoroService.cs` | 番茄钟计时引擎：支持专注 / 短休 / 长休循环、暂停/继续/跳过/重置、系统提示音，并将每日专注完成次数与分钟数持久化到 `focus-stats.json`。 |
 | `src-host/Services/SystemSenseService.cs` | 系统环境感知引擎：基于 Win32 检测全屏游戏/视频/演示与锁屏自动免打扰隐藏、前台 IDE/游戏应用分类、键鼠空闲 AFK 沉眠与归来唤醒、以及久坐/喝水健康提醒。 |
 | `src-host/Services/ThemedMenuRenderer.cs` | 系统托盘菜单主题渲染器：自定义扁平圆角 WinForms `ContextMenuStrip` 外观，与前端 8 套深浅主题及自定义强调色实时保持一致。 |
+| `src-host/Services/UpdateService.cs` | 应用内自动检查更新与增量升级引擎：支持启动静默检查 GitHub Releases、SemVer 比对、`-update.zip` 匹配与 SHA-256 校验、流式下载进度/取消、Zip-Slip 防护，以及两阶段安全热替换与异常自动回滚（保留 1.25 GB `assets-optimized/` 与个人数据）。 |
 | `src-host/Services/Win32.cs` | Win32 P/Invoke 封装：透明窗口点击穿透（`WS_EX_TRANSPARENT` / `WS_EX_TOOLWINDOW`）、置顶定位、DPI 获取、全局热键注册、Windows 深色标题栏（`DwmSetWindowAttribute`）、全屏通知状态与窗口覆盖检测、系统键鼠空闲时长（`GetLastInputInfo`）。 |
 
 ---
@@ -203,8 +200,8 @@ HakimiPet/
 | 路径 | 作用说明 |
 | --- | --- |
 | `tools/create-shortcut.ps1` | PowerShell 快捷方式生成器：自动查找 `HakimiPet.exe` 并在项目根目录创建 `HakimiPet.lnk`（支持可选 `-AlsoDesktop`、`-AlsoStartMenu` 参数）。 |
-| `tools/package-release.mjs` | 便携版与资源包一键打包脚本：支持 `--tier native\|compact\|hd\|lite` 与 `--asset-packs [compact,native,hd]`（生成独立清晰度 ZIP 并自动回填 `asset-sources.json` 的体积与 SHA-256），自动内置 `UninstallHakimiPet.exe`、`HakimiPetAssetSetup.exe` 与 `asset-sources.json`。 |
-| `tools/utilities/` | `UninstallHakimiPet.cs`、`HakimiPetAssetSetup.cs`、`app.manifest` 与 `build-tools.ps1`（使用系统自带 `csc.exe` 重编译根目录两个免依赖单文件 `.exe`）。 |
+| `tools/package-release.mjs` | 便携版与增量更新包一键打包脚本：支持 `--tier hd`（2x 超分完整免安装版）与 `--tier update`（约 84 MB 增量更新包，自动读取 `.csproj` `<Version>` 并输出 SHA-256），自动内置 `UninstallHakimiPet.exe` 与 `HakimiPetLauncher.exe`。 |
+| `tools/utilities/` | `UninstallHakimiPet.cs`、`HakimiPetLauncher.cs`、`app.manifest` 与 `build-tools.ps1`（使用系统自带 `csc.exe` 重编译单文件卸载器与启动器）。 |
 | `tools/build-assets/package.json` | 离线图集构建工具包配置（仅依赖图像处理库 `sharp`）。 |
 | `tools/build-assets/action-catalog.mjs` | 100 组原始动画的语义元数据字典（ID、分类、标签、工作态、钱袋档位、节日与作息映射）。 |
 | `tools/build-assets/build.mjs` | 将 `Character/` 中 100 个源动画逐帧裁剪、对齐脚底锚点并打包为 `assets-optimized/native/` 雪碧图与 `manifest.json`。 |
@@ -243,6 +240,7 @@ dotnet build D:\Work\HakimiPet\src-host\HakimiPet.Host.csproj -c Release
 # 3. 重建项目内无黑框快捷方式（如需同时放到桌面可加 -AlsoDesktop）
 powershell -NoProfile -ExecutionPolicy Bypass -File D:\Work\HakimiPet\tools\create-shortcut.ps1
 
-# 4. 打包便携版（native / compact / hd）
+# 4. 打包便携版（hd 完整版 / update 增量更新包）
 node D:\Work\HakimiPet\tools\package-release.mjs --tier hd
+node D:\Work\HakimiPet\tools\package-release.mjs --tier update
 ```

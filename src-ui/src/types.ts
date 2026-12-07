@@ -280,7 +280,7 @@ export interface SystemSenseEvent {
   minutes: number;
 }
 
-export type UpdateStatus =
+type UpdateStatus =
   | 'idle'
   | 'checking'
   | 'up_to_date'

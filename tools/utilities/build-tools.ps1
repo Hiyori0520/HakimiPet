@@ -49,15 +49,6 @@ Compile-WinExe `
     -extraRefs @()
 
 Compile-WinExe `
-    -srcFile (Join-Path $utilDir 'HakimiPetAssetSetup.cs') `
-    -outFile (Join-Path $root 'HakimiPetAssetSetup.exe') `
-    -extraRefs @(
-        'System.IO.Compression.dll',
-        'System.IO.Compression.FileSystem.dll',
-        'System.Web.Extensions.dll'
-    )
-
-Compile-WinExe `
     -srcFile (Join-Path $utilDir 'HakimiPetLauncher.cs') `
     -outFile (Join-Path $utilDir 'HakimiPetLauncher.exe') `
     -extraRefs @()
