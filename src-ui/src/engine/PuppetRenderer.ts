@@ -702,15 +702,15 @@ export class PuppetRenderer {
     }
   }
 
-  /** Instant O(1) hit-test against the active pose's alpha grid. */
-  isOpaqueAt(cssX: number, cssY: number): boolean {
+  /** Instant O(1) hit-test & head/body zone classification against the active pose's alpha grid. */
+  hitZoneAt(cssX: number, cssY: number): 'none' | 'head' | 'body' {
     const pose = this.currentPose;
-    if (!pose || this.lastScale <= 0) return false;
+    if (!pose || this.lastScale <= 0) return 'none';
     const footY = 632;
     const dx = (cssX - this.lastAnchorX) / this.lastScale;
     const artX = (this.lastFlipped ? -dx : dx) + pose.centerX;
     const artY = (cssY - this.lastAnchorY) / this.lastScale + footY;
-    if (artX < -10 || artY < -10 || artX > pose.width + 10 || artY > pose.height + 10) return false;
+    if (artX < -10 || artY < -10 || artX > pose.width + 10 || artY > pose.height + 10) return 'none';
     const probes: [number, number][] = [
       [0, 0],
       [-6, 0],
@@ -718,10 +718,20 @@ export class PuppetRenderer {
       [0, -6],
       [0, 6],
     ];
+    let opaque = false;
     for (const [ox, oy] of probes) {
-      if (alphaAt(pose.alpha, artX + ox, artY + oy) > 36) return true;
+      if (alphaAt(pose.alpha, artX + ox, artY + oy) > 36) {
+        opaque = true;
+        break;
+      }
     }
-    return false;
+    if (!opaque) return 'none';
+    return artY <= pose.L.neck[1] ? 'head' : 'body';
+  }
+
+  /** Instant O(1) hit-test against the active pose's alpha grid. */
+  isOpaqueAt(cssX: number, cssY: number): boolean {
+    return this.hitZoneAt(cssX, cssY) !== 'none';
   }
 
   trimUnused(keepPose?: string): void {

@@ -69,8 +69,53 @@ body,
   cursor: grab;
 }
 
+.pet-canvas.hover-head {
+  cursor: pointer;
+}
+
 .pet-canvas.dragging {
   cursor: grabbing;
+}
+
+.pet-hearts-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 25;
+}
+
+.pet-heart-particle {
+  position: absolute;
+  color: #f9a8d4;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow:
+    0 0 10px rgba(244, 114, 182, 0.72),
+    0 2px 6px rgba(15, 10, 32, 0.45);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.5);
+  animation: petHeartFloat 1.08s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes petHeartFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.45);
+  }
+  20% {
+    opacity: 0.98;
+    transform: translate(calc(-50% + var(--heart-dx, 0px) * 0.3), -8px) scale(1.12);
+  }
+  75% {
+    opacity: 0.85;
+    transform: translate(calc(-50% + var(--heart-dx, 0px) * 0.85), -32px) scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--heart-dx, 0px)), -48px) scale(0.75);
+  }
 }
 
 /* Theme-aware glassmorphic speech bubble */

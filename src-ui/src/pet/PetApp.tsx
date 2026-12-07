@@ -9,7 +9,7 @@ import type {
   ThemeId,
   WindowGeometry,
 } from '../types';
-import { SpriteEngine } from '../engine/SpriteEngine';
+import { SpriteEngine, type PetHitZone } from '../engine/SpriteEngine';
 import { PetDirector } from '../director/PetDirector';
 import { DEFAULT_CUSTOM_PERSONA } from '../director/personas';
 import { postToHost, subscribeHostMessages, uiAssetUrl } from '../bridge/hostBridge';
@@ -21,6 +21,16 @@ import './pet.css';
 const CANVAS_OFFSET_X = 300;
 const CANVAS_W = 520;
 const CANVAS_H = 460;
+
+interface PetParticle {
+  id: number;
+  symbol: string;
+  x: number;
+  y: number;
+  dx: number;
+  delayMs: number;
+  size: number;
+}
 
 export const PetApp: React.FC = () => {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -54,6 +64,8 @@ export const PetApp: React.FC = () => {
   const [followAntigravity, setFollowAntigravity] = useState(false);
   const [actionName, setActionName] = useState('待机呼吸');
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
+  const [hoverZone, setHoverZone] = useState<PetHitZone>('none');
+  const [petParticles, setPetParticles] = useState<PetParticle[]>([]);
   const [closeCardSignal, setCloseCardSignal] = useState(0);
   const [monitorSnapshot, setMonitorSnapshot] = useState<MultiEngineHubSnapshot | null>(null);
   const [pomodoroSnapshot, setPomodoroSnapshot] = useState<PomodoroSnapshot | null>(null);
@@ -62,6 +74,70 @@ export const PetApp: React.FC = () => {
   const bubbleTimerRef = useRef<number | null>(null);
   const lastHitRef = useRef<boolean | null>(null);
   const draggingRef = useRef(false);
+  const scaleRef = useRef(0.82);
+  const contextMenuOpenRef = useRef(false);
+  const hoverZoneRef = useRef<PetHitZone>('none');
+  const lastGrabZoneRef = useRef<PetHitZone | 'edge' | null>(null);
+  const particleSeqRef = useRef(0);
+  const particleTimersRef = useRef<number[]>([]);
+  const petStrokeRef = useRef({
+    lastX: 0,
+    lastY: 0,
+    lastHeadTs: 0,
+    dist: 0,
+    dir: 0 as -1 | 0 | 1,
+    segDx: 0,
+    reversals: 0,
+    lastTriggerTs: 0,
+    lastPulseTs: 0,
+  });
+
+  const updateHoverZone = (next: PetHitZone) => {
+    if (hoverZoneRef.current !== next) {
+      hoverZoneRef.current = next;
+      setHoverZone(next);
+    }
+  };
+
+  const resetPetStroke = () => {
+    const s = petStrokeRef.current;
+    s.lastHeadTs = 0;
+    s.dist = 0;
+    s.dir = 0;
+    s.segDx = 0;
+    s.reversals = 0;
+  };
+
+  const spawnPetParticles = (tier: number, coaxed: boolean) => {
+    const symbols = coaxed
+      ? ['♡', '✦', '♪', '✿']
+      : tier >= 3
+        ? ['♥', '✦', '♡', '♪']
+        : ['♡', '✦', '♪'];
+    const count = coaxed || tier >= 3 ? 4 : 3;
+    const baseTop = computeHeadHudTop(scaleRef.current) + 36;
+    const batch: PetParticle[] = [];
+    for (let i = 0; i < count; i += 1) {
+      const id = ++particleSeqRef.current;
+      const spread = (i - (count - 1) / 2) * 28 + (Math.random() - 0.5) * 14;
+      batch.push({
+        id,
+        symbol: symbols[i % symbols.length],
+        x: 560 + spread,
+        y: baseTop + (Math.random() - 0.5) * 18,
+        dx: (Math.random() - 0.5) * 22,
+        delayMs: i * 85,
+        size: 13 + Math.round(Math.random() * 5),
+      });
+    }
+    const batchIds = new Set(batch.map((p) => p.id));
+    setPetParticles((prev) => [...prev.slice(-10), ...batch]);
+    const tid = window.setTimeout(() => {
+      particleTimersRef.current = particleTimersRef.current.filter((t) => t !== tid);
+      setPetParticles((prev) => prev.filter((p) => !batchIds.has(p.id)));
+    }, 1250);
+    particleTimersRef.current.push(tid);
+  };
 
   const showBubble = (text: string | null, durationMs = 3000) => {
     if (bubbleTimerRef.current !== null) {
@@ -77,8 +153,7 @@ export const PetApp: React.FC = () => {
     }
   };
 
-  const evaluateHit = (cssX: number, cssY: number): boolean => {
-    if (draggingRef.current) return true;
+  const isOverUiElement = (cssX: number, cssY: number): boolean => {
     const hitEls = document.querySelectorAll<HTMLElement>('[data-hit="true"]');
     for (const el of hitEls) {
       const r = el.getBoundingClientRect();
@@ -86,7 +161,117 @@ export const PetApp: React.FC = () => {
         return true;
       }
     }
+    return false;
+  };
+
+  const evaluateHit = (cssX: number, cssY: number): boolean => {
+    if (draggingRef.current) return true;
+    if (isOverUiElement(cssX, cssY)) return true;
     return engineRef.current?.isOpaqueAt(cssX - CANVAS_OFFSET_X, cssY) ?? false;
+  };
+
+  const trackHeadHover = (cssX: number, cssY: number, insideWindow: boolean) => {
+    if (
+      !insideWindow ||
+      draggingRef.current ||
+      contextMenuOpenRef.current ||
+      directorRef.current?.isFlying() ||
+      directorRef.current?.getEdgeDock() !== 'none' ||
+      isOverUiElement(cssX, cssY)
+    ) {
+      updateHoverZone('none');
+      resetPetStroke();
+      return;
+    }
+
+    const zone = engineRef.current?.getHitZoneAt(cssX - CANVAS_OFFSET_X, cssY) ?? 'none';
+    updateHoverZone(zone);
+
+    const now = performance.now();
+    const s = petStrokeRef.current;
+
+    if (zone !== 'head') {
+      // Allow a brief grace gap when sweeping across the valley between both cat ears
+      if (s.lastHeadTs > 0 && now - s.lastHeadTs > 260) {
+        resetPetStroke();
+      }
+      return;
+    }
+
+    if (s.lastHeadTs === 0 || now - s.lastHeadTs > 700) {
+      s.lastX = cssX;
+      s.lastY = cssY;
+      s.lastHeadTs = now;
+      s.dist = 0;
+      s.dir = 0;
+      s.segDx = 0;
+      s.reversals = 0;
+      return;
+    }
+
+    const dx = cssX - s.lastX;
+    const dy = cssY - s.lastY;
+    const step = Math.hypot(dx, dy);
+    if (step < 2.2) {
+      s.lastHeadTs = now;
+      return;
+    }
+    if (step > 180) {
+      s.lastX = cssX;
+      s.lastY = cssY;
+      s.lastHeadTs = now;
+      return;
+    }
+
+    s.lastX = cssX;
+    s.lastY = cssY;
+    s.lastHeadTs = now;
+
+    const sc = Math.max(0.55, Math.min(1.3, scaleRef.current || 0.82));
+    const flipThreshold = 10 * sc;
+    const triggerDist = 78 * sc;
+    const singleFlipDist = 140 * sc;
+
+    s.dist += Math.abs(dx) + Math.abs(dy) * 0.45;
+    if (Math.abs(dx) >= 1.5) {
+      const stepDir: -1 | 1 = dx > 0 ? 1 : -1;
+      if (s.dir === 0) {
+        s.segDx += dx;
+        if (Math.abs(s.segDx) >= flipThreshold) {
+          s.dir = s.segDx > 0 ? 1 : -1;
+          s.segDx = 0;
+        }
+      } else if (stepDir === s.dir) {
+        s.segDx = 0;
+      } else {
+        s.segDx += dx;
+        if (Math.abs(s.segDx) >= flipThreshold) {
+          s.dir = stepDir;
+          s.segDx = 0;
+          s.reversals += 1;
+        }
+      }
+    }
+
+    const readyToTrigger =
+      (s.reversals >= 2 && s.dist >= triggerDist) ||
+      (s.reversals >= 1 && s.dist >= singleFlipDist);
+    if (!readyToTrigger) return;
+
+    if (now - s.lastTriggerTs >= 1550) {
+      s.lastTriggerTs = now;
+      s.lastPulseTs = now;
+      s.dist = 0;
+      s.reversals = 0;
+      s.dir = 0;
+      s.segDx = 0;
+      directorRef.current?.handlePet('stroke');
+    } else if (now - s.lastPulseTs >= 480) {
+      s.lastPulseTs = now;
+      s.dist = 0;
+      s.reversals = 0;
+      directorRef.current?.pulsePetReaction();
+    }
   };
 
   const reportHit = (hit: boolean) => {
@@ -99,6 +284,14 @@ export const PetApp: React.FC = () => {
   useEffect(() => {
     applyThemeToDocument(themeId, customThemeColor);
   }, [themeId, customThemeColor]);
+
+  useEffect(() => {
+    contextMenuOpenRef.current = contextMenuOpen;
+    if (contextMenuOpen) {
+      updateHoverZone('none');
+      resetPetStroke();
+    }
+  }, [contextMenuOpen]);
 
   useEffect(() => {
     if (!contextMenuOpen) return;
@@ -131,6 +324,7 @@ export const PetApp: React.FC = () => {
           canvasRef.current.style.transform = transform;
         }
       },
+      onPetVisual: spawnPetParticles,
     });
     directorRef.current = director;
 
@@ -158,6 +352,7 @@ export const PetApp: React.FC = () => {
           setGeometry(msg.geometry);
           director.setGeometry(msg.geometry);
           engine.setScale(msg.scale);
+          scaleRef.current = msg.scale;
           setScale(msg.scale);
           setGravityEnabled(msg.gravityEnabled);
           director.setGravity(msg.gravityEnabled);
@@ -213,12 +408,14 @@ export const PetApp: React.FC = () => {
           if (!msg.insideWindow) {
             engine.setCursor(-1, -1, false);
             reportHit(false);
+            trackHeadHover(-1, -1, false);
             if (director.getEdgeDock() !== 'none') setEdgeHover(false);
             break;
           }
           engine.setCursor(msg.x - CANVAS_OFFSET_X, msg.y, true);
           const hit = evaluateHit(msg.x, msg.y);
           reportHit(hit);
+          trackHeadHover(msg.x, msg.y, true);
           if (director.getEdgeDock() !== 'none') {
             setEdgeHover(hit);
           }
@@ -229,6 +426,7 @@ export const PetApp: React.FC = () => {
           break;
         case 'setScale':
           engine.setScale(msg.scale);
+          scaleRef.current = msg.scale;
           setScale(msg.scale);
           break;
         case 'setGravity':
@@ -254,14 +452,25 @@ export const PetApp: React.FC = () => {
           break;
         case 'nativePhysics':
           switch (msg.phase) {
-            case 'click':
+            case 'click': {
               draggingRef.current = false;
               setDragging(false);
-              director.handleClick();
+              const grabZone = lastGrabZoneRef.current;
+              lastGrabZoneRef.current = null;
+              resetPetStroke();
+              if (grabZone === 'head') {
+                director.handlePet('click');
+              } else {
+                director.handleClick();
+              }
               break;
+            }
             case 'dragStart':
               draggingRef.current = true;
               setDragging(true);
+              lastGrabZoneRef.current = null;
+              updateHoverZone('none');
+              resetPetStroke();
               director.handleNativeDragStart();
               break;
             case 'dragSway':
@@ -271,18 +480,25 @@ export const PetApp: React.FC = () => {
               draggingRef.current = false;
               setDragging(false);
               lastHitRef.current = null;
+              lastGrabZoneRef.current = null;
+              resetPetStroke();
               director.handleNativeDragDrop();
               break;
             case 'dragCancel':
               draggingRef.current = false;
               setDragging(false);
               lastHitRef.current = null;
+              lastGrabZoneRef.current = null;
+              resetPetStroke();
               director.handleNativeDragCancel();
               break;
             case 'throwStart':
               draggingRef.current = false;
               setDragging(false);
               lastHitRef.current = null;
+              lastGrabZoneRef.current = null;
+              updateHoverZone('none');
+              resetPetStroke();
               director.handleNativeThrowStart(
                 msg.vx ?? 0,
                 msg.dpiScale ?? geometryRef.current?.dpiScale ?? 1,
@@ -378,6 +594,8 @@ export const PetApp: React.FC = () => {
       unsub();
       window.removeEventListener('resize', syncSize);
       if (bubbleTimerRef.current !== null) window.clearTimeout(bubbleTimerRef.current);
+      for (const tid of particleTimersRef.current) window.clearTimeout(tid);
+      particleTimersRef.current = [];
       director.destroy();
       engine.destroy();
     };
@@ -391,9 +609,16 @@ export const PetApp: React.FC = () => {
     }
 
     const flying = Boolean(directorRef.current?.isFlying());
-    if (!fromEdge && !flying && !engineRef.current?.isOpaqueAt(e.clientX - CANVAS_OFFSET_X, e.clientY)) {
-      return;
+    if (fromEdge) {
+      lastGrabZoneRef.current = 'edge';
+    } else if (flying) {
+      lastGrabZoneRef.current = null;
+    } else {
+      const zone = engineRef.current?.getHitZoneAt(e.clientX - CANVAS_OFFSET_X, e.clientY) ?? 'none';
+      if (zone === 'none') return;
+      lastGrabZoneRef.current = zone;
     }
+    resetPetStroke();
 
     // Hand off grab/drag/release/throw entirely to the native C# Win32 cursor loop
     // (GetCursorPos + GetAsyncKeyState) so fast flicks never lose capture or drop pointerup.
@@ -415,6 +640,7 @@ export const PetApp: React.FC = () => {
     engineRef.current?.setCursor(e.clientX - CANVAS_OFFSET_X, e.clientY, true);
     if (!draggingRef.current && !directorRef.current?.isFlying()) {
       reportHit(evaluateHit(e.clientX, e.clientY));
+      trackHeadHover(e.clientX, e.clientY, true);
     }
   };
 
@@ -445,6 +671,7 @@ export const PetApp: React.FC = () => {
   };
 
   const handleSetScale = (nextScale: number) => {
+    scaleRef.current = nextScale;
     setScale(nextScale);
     engineRef.current?.setScale(nextScale);
     postToHost({ type: 'setScale', scale: nextScale });
@@ -544,9 +771,31 @@ export const PetApp: React.FC = () => {
     >
       <canvas
         ref={canvasRef}
-        className={`pet-canvas${dragging ? ' dragging' : ''}`}
+        className={`pet-canvas${hoverZone === 'head' ? ' hover-head' : ''}${dragging ? ' dragging' : ''}`}
         onPointerDown={handlePointerDown}
       />
+
+      {petParticles.length > 0 && edgeDock === 'none' && (
+        <div className="pet-hearts-layer" aria-hidden="true">
+          {petParticles.map((p) => (
+            <span
+              key={p.id}
+              className="pet-heart-particle"
+              style={
+                {
+                  left: `${p.x}px`,
+                  top: `${p.y}px`,
+                  fontSize: `${p.size}px`,
+                  animationDelay: `${p.delayMs}ms`,
+                  '--heart-dx': `${p.dx}px`,
+                } as React.CSSProperties
+              }
+            >
+              {p.symbol}
+            </span>
+          ))}
+        </div>
+      )}
 
       {edgeDock !== 'none' && edgeSrc && (
         <div

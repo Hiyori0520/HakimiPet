@@ -1,9 +1,10 @@
 import type { ActionDef, ActionManifest } from '../types';
 import { assetUrl } from '../bridge/hostBridge';
-import { getPuppetSpec, PUPPET_ACTION_DEFS, type PuppetActionSpec } from './puppetCatalog';
+import { getPuppetSpec, PUPPET_ACTION_DEFS, type PuppetActionSpec, type PuppetGestureName } from './puppetCatalog';
 import { PuppetRenderer } from './PuppetRenderer';
 
 type PlayMode = 'once' | 'loop' | 'hold';
+export type PetHitZone = 'none' | 'head' | 'body';
 
 interface LoadedAction {
   action: ActionDef;
@@ -497,6 +498,39 @@ export class SpriteEngine {
     if (this.activePuppetSpec) {
       this.puppetElapsedMs = Math.max(this.puppetElapsedMs, this.activePuppetSpec.durationMs - 220);
     }
+  }
+
+  /** Trigger a subtle tactile Live2D gesture (e.g., ear flick / squish) on the active puppet pose. */
+  triggerPuppetGesture(name: PuppetGestureName): boolean {
+    if (!this.activePuppetSpec || !this.puppet || this.paused || this.hidden) return false;
+    this.puppet.triggerGesture(name);
+    return true;
+  }
+
+  /** Extend the remaining play duration of the active Live2D once-pose (useful for continuous petting). */
+  refreshPuppetDuration(): void {
+    if (this.activePuppetSpec && this.currentMode === 'once') {
+      this.puppetElapsedMs = 0;
+    }
+  }
+
+  /** Classify a canvas CSS coordinate into head (ears/hair/face), body, or transparent background. */
+  getHitZoneAt(cssX: number, cssY: number): PetHitZone {
+    if (this.hidden) return 'none';
+    if (cssX < 0 || cssY < 0 || cssX >= this.cssWidth || cssY >= this.cssHeight) return 'none';
+    if (this.activePuppetSpec && this.puppet) {
+      return this.puppet.hitZoneAt(cssX, cssY);
+    }
+    if (!this.isOpaqueAt(cssX, cssY)) return 'none';
+    const act = this.current?.action;
+    if (!act) return 'body';
+    const effectiveScale = this.renderScale / (act.pixelRatio ?? 1);
+    const charTopSpan = Math.max(
+      170 * this.renderScale,
+      Math.min(340 * this.renderScale, act.pivotY * effectiveScale),
+    );
+    const headBottomY = this.anchorY - charTopSpan * 0.54;
+    return cssY <= headBottomY ? 'head' : 'body';
   }
 
   isOpaqueAt(cssX: number, cssY: number): boolean {

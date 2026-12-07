@@ -264,7 +264,7 @@ const BASE_ACTION_GROUPS: ActionGroupDef[] = [
       { id: 'react_startled', name: '被吓一跳', bubble: '喵哇！！吓人家一跳！' },
       { id: 'rig_happy', name: '元气绽放微笑', bubble: '好开心呀，今天也要元气满满！' },
       { id: 'rig_proud', name: '叉腰得意洋洋', bubble: '哼哼，这点小事本小姐轻松搞定！' },
-      { id: 'rig_pat', name: '眯眼享受摸头', bubble: '呼噜呼噜…再多摸摸猫耳嘛~' },
+      { id: 'rig_pat', name: '眯眼享受摸摸', bubble: '呼噜呼噜…再多摸摸猫耳嘛~' },
       { id: 'rig_coaxed', name: '脸红被哄开心', bubble: '唔…好吧，看在你诚意满满的份上~' },
       { id: 'rig_forgiven', name: '雨过天晴原谅', bubble: '原谅你啦，拉钩不许反悔哦！' },
       { id: 'rig_surprised', name: '睁大眼睛惊讶', bubble: '诶诶？！吓我一跳喵！' },

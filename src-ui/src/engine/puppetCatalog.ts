@@ -304,7 +304,7 @@ export const PUPPET_ACTIONS: PuppetActionSpec[] = [
   {
     id: 'rig_pat',
     pose: 'pat',
-    name: '眯眼享受摸头',
+    name: '眯眼享受摸摸',
     category: 'click',
     tags: ['live2d', 'click', 'cute'],
     bubble: '呼噜呼噜…再多摸摸猫耳嘛~',

@@ -26,11 +26,13 @@ interface DirectorCallbacks {
   onEdgeDockChange: (side: EdgeDock) => void;
   onActionChange?: (actionName: string) => void;
   onPhysicsTransform?: (transform: string) => void;
+  onPetVisual?: (tier: number, coaxed: boolean) => void;
 }
 
 type BusyState =
   | 'idle'
   | 'click'
+  | 'pet'
   | 'drag'
   | 'fall'
   | 'land'
@@ -110,10 +112,14 @@ const EVENT_ACTION_POOLS = {
   pomo_break_done: ['routine_stretch', 'rig_stretch', 'click_wave', 'talent_dance_swing', 'click_happy'],
   pomo_ambient: ['work_note', 'rig_reading', 'rig_thinking', 'work_coding', 'mutter_daydream', 'work_thinking', 'mutter_wipe'],
   patrol: ['patrol_run', 'patrol_crab', 'patrol_float'],
-  click_1: ['click_wave', 'rig_pat', 'rig_happy', 'click_happy', 'click_curtsy', 'showcase_spin360'],
-  click_2: ['click_happy', 'rig_proud', 'rig_coaxed', 'talent_dance_swing', 'interact_jump_grab', 'talent_bubbles'],
-  click_3: ['click_shy', 'rig_surprised', 'rig_forgiven', 'react_startled', 'interact_knock_desk', 'talent_magic_flower'],
+  click_1: ['click_wave', 'rig_happy', 'click_happy', 'click_curtsy', 'showcase_spin360'],
+  click_2: ['click_happy', 'rig_proud', 'talent_dance_swing', 'interact_jump_grab', 'talent_bubbles'],
+  click_3: ['click_shy', 'rig_surprised', 'react_startled', 'interact_knock_desk', 'talent_magic_flower'],
   click_4: ['click_tsundere', 'rig_puffed', 'rig_annoyed', 'rig_sulk', 'click_tail_slap', 'game_rage'],
+  pet_1: ['rig_pat'],
+  pet_2: ['rig_pat', 'rig_coaxed', 'rig_happy', 'rig_hum'],
+  pet_3: ['rig_hum', 'rig_pat', 'rig_coaxed', 'talent_butterflies', 'click_happy'],
+  pet_coax: ['rig_coaxed', 'rig_forgiven', 'rig_pat'],
 } as const;
 
 export class PetDirector {
@@ -159,6 +165,8 @@ export class PetDirector {
   private calendarInitTimer: number | null = null;
 
   private clickTimes: number[] = [];
+  private petTimes: number[] = [];
+  private lastPokeAngryAt = 0;
   private recentAmbientIds: string[] = [];
   private poolBags = new Map<string, string[]>();
   private lastPoolPick = new Map<string, string>();
@@ -657,10 +665,10 @@ export class PetDirector {
       this.handleMonitorEvents(snapshot.events);
     }
 
-    // 2. Continuously sync work animation when not preempted by P0 physics / click / manual / event
+    // 2. Continuously sync work animation when not preempted by P0 physics / click / pet / manual / event
     if (this.paused || this.edgeDock !== 'none') return;
     if (this.busyState === 'drag' || this.busyState === 'fall' || this.busyState === 'land') return;
-    if (this.busyState === 'click' || this.busyState === 'manual' || this.busyState === 'ai_event') return;
+    if (this.busyState === 'click' || this.busyState === 'pet' || this.busyState === 'manual' || this.busyState === 'ai_event') return;
 
     this.syncLiveWorkAnimation();
   }
@@ -693,7 +701,7 @@ export class PetDirector {
     this.playAiEvent(actionId, bubble, 3800);
   }
 
-  /** User clicked on the pet body (without dragging). */
+  /** User poked the pet body (without dragging). */
   handleClick(): void {
     if (this.edgeDock !== 'none') {
       this.setEdgeDock('none');
@@ -701,12 +709,17 @@ export class PetDirector {
     }
     if (this.busyState === 'drag' || this.busyState === 'fall') return;
 
+    this.isAfkSleeping = false;
+    this.petTimes = [];
     this.stopMotion();
     this.currentWorkActionId = null;
     const now = Date.now();
     this.clickTimes = this.clickTimes.filter((t) => now - t < 4500);
     this.clickTimes.push(now);
     const tier = Math.min(4, this.clickTimes.length);
+    if (tier >= 3) {
+      this.lastPokeAngryAt = now;
+    }
 
     let actionId: string;
     if (tier === 1) {
@@ -728,6 +741,94 @@ export class PetDirector {
       onComplete: () => this.returnToIdleOrWork(),
     });
     this.reportStatus();
+  }
+
+  /** User petted Hakimi (via head click, head hover-stroke, or quick action). */
+  handlePet(source: 'click' | 'stroke' | 'menu' = 'click'): void {
+    if (this.edgeDock !== 'none') {
+      if (source === 'click') {
+        this.setEdgeDock('none');
+      }
+      return;
+    }
+    if (this.dndHidden) return;
+    if (this.busyState === 'drag' || this.busyState === 'fall') return;
+    if (
+      source === 'stroke' &&
+      (this.paused ||
+        this.busyState === 'patrol' ||
+        this.busyState === 'manual' ||
+        this.busyState === 'ai_event' ||
+        this.busyState === 'land')
+    ) {
+      return;
+    }
+
+    this.isAfkSleeping = false;
+    const now = Date.now();
+    const wasUpset = this.clickTimes.length >= 3 && now - this.lastPokeAngryAt < 10_000;
+    this.clickTimes = [];
+    this.lastPokeAngryAt = 0;
+
+    this.petTimes = this.petTimes.filter((t) => now - t < 7500);
+    this.petTimes.push(now);
+    const petCount = this.petTimes.length;
+
+    let tier: 1 | 2 | 3;
+    let cat: LineCategory;
+    let actionId: string;
+    if (wasUpset) {
+      tier = 1;
+      cat = 'pet_coax';
+      actionId = this.pickPool('pet_coax', EVENT_ACTION_POOLS.pet_coax);
+    } else if (petCount <= 1) {
+      tier = 1;
+      cat = 'pet_1';
+      actionId = this.pickPool('pet_1', EVENT_ACTION_POOLS.pet_1);
+    } else if (petCount <= 3) {
+      tier = 2;
+      cat = 'pet_2';
+      actionId = this.pickPool('pet_2', EVENT_ACTION_POOLS.pet_2);
+    } else {
+      tier = 3;
+      cat = 'pet_3';
+      actionId = this.pickPool('pet_3', EVENT_ACTION_POOLS.pet_3);
+    }
+
+    this.cb.onBubble(this.line(cat), 3200);
+    this.cb.onPetVisual?.(tier, wasUpset);
+
+    if (this.paused) {
+      return;
+    }
+
+    // If already playing the same Live2D pet pose, refresh its duration & trigger a tactile micro-gesture
+    if (this.busyState === 'pet' && this.engine.getCurrentActionId() === actionId && actionId.startsWith('rig_')) {
+      this.engine.refreshPuppetDuration();
+      const gestures = ['squish', 'earFlick', 'earFlickL', 'tailSwish'] as const;
+      this.engine.triggerPuppetGesture(gestures[Math.floor(Math.random() * gestures.length)]);
+      return;
+    }
+
+    this.stopMotion();
+    this.currentWorkActionId = null;
+    this.busyState = 'pet';
+    void this.engine.play(actionId, {
+      mode: 'once',
+      flipped: false,
+      onComplete: () => this.returnToIdleOrWork(),
+    });
+    this.reportStatus();
+  }
+
+  /** Subtle Live2D tactile micro-reaction while user keeps stroking during cooldown. */
+  pulsePetReaction(): void {
+    if (this.paused || this.dndHidden || this.edgeDock !== 'none') return;
+    if (this.busyState !== 'pet') return;
+    const gestures = ['earFlick', 'earFlickL', 'squish'] as const;
+    if (this.engine.triggerPuppetGesture(gestures[Math.floor(Math.random() * gestures.length)])) {
+      this.engine.refreshPuppetDuration();
+    }
   }
 
   /** Whether the pet is currently mid-air in a throw/bounce or gravity fall. */

@@ -336,12 +336,27 @@ export const StatusHud: React.FC<StatusHudProps> = ({
       ? `${pomodoro.phase === 'focus' ? '🍅' : '☕'} ${String(Math.floor(pomodoro.remainingSeconds / 60)).padStart(2, '0')}:${String(pomodoro.remainingSeconds % 60).padStart(2, '0')}`
       : shortActivityLabel(liveAct);
 
-  // Quota ring values for head cluster
-  const ringFraction =
-    activeEngine?.limitingQuota ??
-    (activeEngine?.contextUsed != null && activeEngine.contextWindow && activeEngine.contextWindow > 0
-      ? Math.max(0, Math.min(1, 1 - activeEngine.contextUsed / activeEngine.contextWindow))
-      : null);
+  const primaryB = activeEngine?.primaryQuota ?? null;
+  const secondaryB = activeEngine?.secondaryQuota ?? null;
+  const weeklyDepleted =
+    secondaryB?.remaining != null && Math.round(secondaryB.remaining * 100) <= 0;
+
+  // Quota ring values for head cluster:
+  // Prefer 5h quota; only switch to 7d (0) when 7d/weekly quota is depleted to 0.
+  const ringWindowLabel = weeklyDepleted
+    ? '7d '
+    : primaryB?.remaining != null
+      ? `${primaryB.label || '5h'} `
+      : '';
+  const ringFraction = weeklyDepleted
+    ? 0
+    : primaryB?.remaining != null
+      ? primaryB.remaining
+      : secondaryB?.remaining ??
+        activeEngine?.limitingQuota ??
+        (activeEngine?.contextUsed != null && activeEngine.contextWindow && activeEngine.contextWindow > 0
+          ? Math.max(0, Math.min(1, 1 - activeEngine.contextUsed / activeEngine.contextWindow))
+          : null);
   const ringPct = ringFraction != null ? Math.round(ringFraction * 100) : null;
   const ringR = 17;
   const ringCirc = 2 * Math.PI * ringR;
@@ -355,8 +370,6 @@ export const StatusHud: React.FC<StatusHudProps> = ({
       : currentPreset.accent;
 
   // Pick forecast ETA from secondary (weekly) or primary (5h) bucket just like Image 3/4
-  const primaryB = activeEngine?.primaryQuota ?? null;
-  const secondaryB = activeEngine?.secondaryQuota ?? null;
   const forecastBucket =
     (secondaryB?.etaMs ? secondaryB : null) ??
     (primaryB?.etaMs ? primaryB : null) ??
@@ -687,7 +700,7 @@ export const StatusHud: React.FC<StatusHudProps> = ({
             }}
             title={
               activeEngine?.quotaTier != null
-                ? `${activeEngine.name} 剩余 ${ringPct}%${quotaUpdatedClock ? `（更新于 ${quotaUpdatedClock}）` : ''} · 点击触发钱袋动画`
+                ? `${activeEngine.name} ${ringWindowLabel}剩余 ${ringPct}%${quotaUpdatedClock ? `（更新于 ${quotaUpdatedClock}）` : ''} · 点击触发钱袋动画`
                 : '点击查看多引擎状态'
             }
           >

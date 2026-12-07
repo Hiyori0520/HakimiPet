@@ -61,6 +61,9 @@ export function resolveMoodSticker(opts: {
     if (actionName.includes('吓一跳') || actionName.includes('害羞')) return 'surprised';
     if (actionName.includes('生气') || actionName.includes('气急败坏')) return 'annoyed';
     if (actionName.includes('傲娇')) return 'sulk';
+    if (actionName.includes('摸摸')) return 'pat';
+    if (actionName.includes('哄')) return 'coaxed';
+    if (actionName.includes('原谅')) return 'forgiven';
     if (actionName.includes('中秋') || actionName.includes('月饼')) return 'fest_midautumn';
   }
 
