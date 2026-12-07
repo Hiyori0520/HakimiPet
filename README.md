@@ -6,15 +6,22 @@
   <p><strong>基于 .NET 11 + Edge WebView2 + React 19 + WebGL2 的 AI 编程伴侣桌面宠物</strong></p>
 
   <p>
+    <a href="https://github.com/Hiyori0520/HakimiPet/releases/latest"><img src="https://img.shields.io/github/v/release/Hiyori0520/HakimiPet?label=Download%20Release&color=10B981&logo=github" alt="Latest Release" /></a>
     <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6?logo=windows" alt="Windows 10/11" />
     <img src="https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet" alt=".NET 11" />
     <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" alt="React 19" />
     <img src="https://img.shields.io/badge/Renderer-WebGL2%20Hybrid-9333EA" alt="WebGL2 Hybrid" />
     <img src="https://img.shields.io/badge/Actions-151%20Animations-EC4899" alt="151 Animations" />
   </p>
+
+  <p>
+    <a href="https://github.com/Hiyori0520/HakimiPet/releases/latest"><strong>📥 下载免安装便携版（Windows x64 · 解压即用）</strong></a>
+  </p>
 </div>
 
 ---
+
+> 💡 **普通用户免安装下载**：无需配置 Node.js 或 .NET 环境，直接前往 **[GitHub Releases](https://github.com/Hiyori0520/HakimiPet/releases/latest)** 下载 `HakimiPet-v1.0.0-win-x64.zip`，完整解压到任意文件夹后双击 **`HakimiPet.exe`** 即可运行！
 
 ## 📖 项目简介
 
