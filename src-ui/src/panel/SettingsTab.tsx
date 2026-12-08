@@ -120,6 +120,9 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
   const currentVersion = updateState?.currentVersion ?? '1.0.0';
   const updateStatus = updateState?.status ?? 'idle';
+  const isIncrementalUpdate = Boolean(
+    updateState?.isIncrementalPackage || updateState?.assetName?.toLowerCase().endsWith('-update.zip'),
+  );
   const isUpdateBusy =
     updateStatus === 'checking' ||
     updateStatus === 'downloading' ||
@@ -717,7 +720,9 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 <strong>🎉 新版本可用：{updateState.releaseName || `v${updateState.latestVersion}`}</strong>
                 <div className="update-hint">
                   {updateState.canInAppUpdate
-                    ? `完整便携包 ${updateState.assetName ?? ''}（约 ${formatByteSize(updateState.assetSizeBytes)}）· 升级过程完整保留个人配置与聊天记录`
+                    ? isIncrementalUpdate
+                      ? `轻量增量更新包 ${updateState.assetName ?? ''}（约 ${formatByteSize(updateState.assetSizeBytes)}）· 自动保留本地 2x 图集与全部个人配置，无需手动重下完整包`
+                      : `完整便携包 ${updateState.assetName ?? ''}（约 ${formatByteSize(updateState.assetSizeBytes)}）· 升级过程完整保留个人配置与聊天记录`
                     : updateState.isDevWorkspace
                       ? '当前运行于源码开发目录，已启用防覆盖保护，请使用 git pull 或前往 GitHub 发布页查看。'
                       : '该版本未附带可下载的便携版压缩包，请点击右侧前往 GitHub 发布页查看。'}
@@ -741,7 +746,9 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             <div className="update-actions-row">
               {updateState.canInAppUpdate && (
                 <button type="button" className="btn-primary btn-sm" onClick={onStartUpdate}>
-                  ⬇ 一键下载并更新（{formatByteSize(updateState.assetSizeBytes)}）
+                  {isIncrementalUpdate
+                    ? `⚡ 应用内一键更新（仅 ${formatByteSize(updateState.assetSizeBytes)}）`
+                    : `⬇ 一键下载并更新（${formatByteSize(updateState.assetSizeBytes)}）`}
                 </button>
               )}
               <button
@@ -759,7 +766,9 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           <div className="update-box">
             <div className="update-box-head">
               <strong>
-                ⬇ 正在下载 v{updateState.latestVersion} 完整包… {updateState.percent}%
+                {isIncrementalUpdate
+                  ? `⚡ 正在下载 v${updateState.latestVersion} 轻量更新包… ${updateState.percent}%`
+                  : `⬇ 正在下载 v${updateState.latestVersion} 完整包… ${updateState.percent}%`}
               </strong>
               <button type="button" className="btn-ghost btn-sm" onClick={onCancelUpdate}>
                 取消下载
@@ -777,8 +786,14 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
         {updateStatus === 'verifying' && (
           <div className="update-box">
-            <strong>🔒 正在校验 SHA-256 并解压新版完整包…</strong>
-            <div className="update-hint">完整包体积较大，解压可能需要数秒；完成后将自动替换并重启，全部个人配置保持不变。</div>
+            <strong>
+              {isIncrementalUpdate ? '🔒 正在校验 SHA-256 并解压轻量更新包…' : '🔒 正在校验 SHA-256 并解压新版完整包…'}
+            </strong>
+            <div className="update-hint">
+              {isIncrementalUpdate
+                ? '即将自动热替换程序与界面文件并重启，本地 2x 图集与全部个人配置保持不变。'
+                : '完整包体积较大，解压可能需要数秒；完成后将自动替换并重启，全部个人配置保持不变。'}
+            </div>
           </div>
         )}
 

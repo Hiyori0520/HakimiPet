@@ -49,6 +49,9 @@ public sealed class UpdateStateSnapshot
     [JsonPropertyName("assetSizeBytes")]
     public long AssetSizeBytes { get; set; }
 
+    [JsonPropertyName("isIncrementalPackage")]
+    public bool IsIncrementalPackage { get; set; }
+
     [JsonPropertyName("expectedSha256")]
     public string? ExpectedSha256 { get; set; }
 
@@ -87,6 +90,7 @@ public sealed class UpdateStateSnapshot
         PublishedAt = PublishedAt,
         AssetName = AssetName,
         AssetSizeBytes = AssetSizeBytes,
+        IsIncrementalPackage = IsIncrementalPackage,
         ExpectedSha256 = ExpectedSha256,
         DownloadedBytes = DownloadedBytes,
         TotalBytes = TotalBytes,
@@ -346,7 +350,11 @@ public sealed class UpdateService : IDisposable
         return raw.Length == 64 && Hex64Regex.IsMatch(raw) ? raw.ToLowerInvariant() : null;
     }
 
-    public static UpdateStateSnapshot ParseReleaseJson(string json, string currentVersion, bool isDevWorkspace)
+    public static UpdateStateSnapshot ParseReleaseJson(
+        string json,
+        string currentVersion,
+        bool isDevWorkspace,
+        bool preferIncremental = true)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
@@ -376,12 +384,20 @@ public sealed class UpdateService : IDisposable
                 if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || !IsSafeHttpsUrl(dl))
                     continue;
 
-                // Prefer unified portable package (*-win-x64.zip), then any non-update zip, then any zip
-                var priority = name.EndsWith("-win-x64.zip", StringComparison.OrdinalIgnoreCase)
-                    ? 3
-                    : !name.EndsWith("-update.zip", StringComparison.OrdinalIgnoreCase)
-                        ? 2
-                        : 1;
+                var isUpdateZip = name.EndsWith("-update.zip", StringComparison.OrdinalIgnoreCase);
+                var isFullZip = name.EndsWith("-win-x64.zip", StringComparison.OrdinalIgnoreCase);
+
+                // When local 2x HD assets already exist, prefer lightweight *-update.zip (~80 MB)
+                // and automatically fall back to full *-win-x64.zip if a release updates assets or omits -update.zip.
+                int priority;
+                if (preferIncremental)
+                {
+                    priority = isUpdateZip ? 3 : isFullZip ? 2 : 1;
+                }
+                else
+                {
+                    priority = isFullZip ? 3 : !isUpdateZip ? 2 : 1;
+                }
 
                 if (priority > bestPriority)
                 {
@@ -396,6 +412,8 @@ public sealed class UpdateService : IDisposable
 
         var hasUpdate = !string.IsNullOrWhiteSpace(cleanLatest) && CompareSemVer(cleanLatest, currentVersion) > 0;
         var canInAppUpdate = hasUpdate && !isDevWorkspace && !string.IsNullOrWhiteSpace(selectedDownloadUrl);
+        var isIncremental = selectedAssetName != null &&
+                            selectedAssetName.EndsWith("-update.zip", StringComparison.OrdinalIgnoreCase);
         var expectedSha = selectedDigestSha ??
                           (selectedAssetName != null ? ExtractExpectedSha256(releaseBody, selectedAssetName) : null);
 
@@ -413,6 +431,7 @@ public sealed class UpdateService : IDisposable
             PublishedAt = publishedAt,
             AssetName = selectedAssetName,
             AssetSizeBytes = selectedSize,
+            IsIncrementalPackage = isIncremental,
             AssetDownloadUrl = selectedDownloadUrl,
             ExpectedSha256 = expectedSha,
             LastCheckedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
@@ -568,7 +587,8 @@ public sealed class UpdateService : IDisposable
             }
 
             var json = await resp.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
-            var parsed = ParseReleaseJson(json, GetCurrentVersion(), _paths.IsDevWorkspace);
+            var hasLocalAssets = File.Exists(Path.Combine(_paths.AssetsOptimizedDir, "manifest.json"));
+            var parsed = ParseReleaseJson(json, GetCurrentVersion(), _paths.IsDevWorkspace, preferIncremental: hasLocalAssets);
 
             // Optional: if Release didn't inline SHA-256, check sibling checksums.txt asset
             if (parsed.HasUpdate && parsed.CanInAppUpdate && string.IsNullOrWhiteSpace(parsed.ExpectedSha256) && parsed.AssetName != null)
@@ -679,7 +699,7 @@ public sealed class UpdateService : IDisposable
         {
             EnsureInstallDirWritable(_paths.ProjectRoot);
             Directory.CreateDirectory(_paths.UpdatesDir);
-            EnsureEnoughDiskSpace(_paths.UpdatesDir, _paths.ProjectRoot, snap.AssetSizeBytes);
+            EnsureEnoughDiskSpace(_paths.UpdatesDir, _paths.ProjectRoot, snap.AssetSizeBytes, snap.IsIncrementalPackage);
             TryDeleteFile(partPath);
             TryDeleteFile(zipPath);
 
@@ -891,7 +911,14 @@ public sealed class UpdateService : IDisposable
         }
     }
 
-    private static void EnsureEnoughDiskSpace(string updatesDir, string installDir, long archiveBytes)
+    private static string FormatSpaceBytes(long bytes)
+    {
+        const double gb = 1024d * 1024d * 1024d;
+        const double mb = 1024d * 1024d;
+        return bytes >= gb ? $"{bytes / gb:F1} GB" : $"{Math.Max(1, Math.Ceiling(bytes / mb)):F0} MB";
+    }
+
+    private static void EnsureEnoughDiskSpace(string updatesDir, string installDir, long archiveBytes, bool isIncremental)
     {
         if (archiveBytes <= 0) return;
         try
@@ -900,8 +927,9 @@ public sealed class UpdateService : IDisposable
             var insRoot = Path.GetPathRoot(Path.GetFullPath(installDir));
             if (string.IsNullOrEmpty(updRoot) || string.IsNullOrEmpty(insRoot)) return;
 
+            // Optimal-compressed code-only *-update.zip expands ~2.6x; Fastest-compressed WebP full zip expands ~1.1x
             var downloadNeed = (long)(archiveBytes * 1.05);
-            var extractNeed = (long)(archiveBytes * 1.25);
+            var extractNeed = (long)(archiveBytes * (isIncremental ? 2.8 : 1.25));
 
             if (string.Equals(updRoot, insRoot, StringComparison.OrdinalIgnoreCase))
             {
@@ -909,9 +937,7 @@ public sealed class UpdateService : IDisposable
                 var totalNeed = downloadNeed + extractNeed;
                 if (drive.IsReady && drive.AvailableFreeSpace < totalNeed)
                 {
-                    var needGb = totalNeed / (1024d * 1024d * 1024d);
-                    var freeGb = drive.AvailableFreeSpace / (1024d * 1024d * 1024d);
-                    throw new IOException($"磁盘 {insRoot} 可用空间不足（至少需要约 {needGb:F1} GB，当前仅剩 {freeGb:F1} GB）。");
+                    throw new IOException($"磁盘 {insRoot} 可用空间不足（至少需要约 {FormatSpaceBytes(totalNeed)}，当前仅剩 {FormatSpaceBytes(drive.AvailableFreeSpace)}）。");
                 }
             }
             else
@@ -919,16 +945,12 @@ public sealed class UpdateService : IDisposable
                 var updDrive = new DriveInfo(updRoot);
                 if (updDrive.IsReady && updDrive.AvailableFreeSpace < downloadNeed)
                 {
-                    var needGb = downloadNeed / (1024d * 1024d * 1024d);
-                    var freeGb = updDrive.AvailableFreeSpace / (1024d * 1024d * 1024d);
-                    throw new IOException($"临时目录所在磁盘 {updRoot} 可用空间不足（至少需要约 {needGb:F1} GB，当前仅剩 {freeGb:F1} GB）。");
+                    throw new IOException($"临时目录所在磁盘 {updRoot} 可用空间不足（至少需要约 {FormatSpaceBytes(downloadNeed)}，当前仅剩 {FormatSpaceBytes(updDrive.AvailableFreeSpace)}）。");
                 }
                 var insDrive = new DriveInfo(insRoot);
                 if (insDrive.IsReady && insDrive.AvailableFreeSpace < extractNeed)
                 {
-                    var needGb = extractNeed / (1024d * 1024d * 1024d);
-                    var freeGb = insDrive.AvailableFreeSpace / (1024d * 1024d * 1024d);
-                    throw new IOException($"安装目录所在磁盘 {insRoot} 可用空间不足（至少需要约 {needGb:F1} GB，当前仅剩 {freeGb:F1} GB）。");
+                    throw new IOException($"安装目录所在磁盘 {insRoot} 可用空间不足（至少需要约 {FormatSpaceBytes(extractNeed)}，当前仅剩 {FormatSpaceBytes(insDrive.AvailableFreeSpace)}）。");
                 }
             }
         }

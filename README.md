@@ -21,7 +21,7 @@
 
 ---
 
-> 💡 **普通用户免安装下载**：无需配置 Node.js 或 .NET 环境，直接前往 **[GitHub Releases](https://github.com/Hiyori0520/HakimiPet/releases/latest)** 下载最新版完整便携包（`HakimiPet-v*-win-x64.zip`），完整解压到任意文件夹后双击 **`HakimiPet.exe`** 即可运行；后续新版本支持在应用内一键检查并更新！
+> 💡 **普通用户免安装下载**：无需配置 Node.js 或 .NET 环境，首次使用前往 **[GitHub Releases](https://github.com/Hiyori0520/HakimiPet/releases/latest)** 下载完整便携包（`HakimiPet-v*-win-x64.zip`），解压到任意文件夹后双击 **`HakimiPet.exe`** 即可运行；后续新版本只需在控制中心「设置与关于」内点击一键更新，软件自动优先下载轻量增量包（约 80 MB，不重复下载 1.25 GB 图集）并热替换重启！
 
 ## 📖 项目简介
 
@@ -134,10 +134,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/create-shortcut.ps1
 
 ## 📦 便携版打包与发布
 
-双击根目录 **`一键打包便携版.cmd`**，或直接调用 `tools/package-release.mjs` 即可在 `dist-release/` 下生成单一完整免安装便携包 `HakimiPet-v<版本号>-win-x64.zip`（内置 2x 超分高清图集、51 套 Live2D 立绘、独立 `.NET` 运行时与一键卸载工具 `UninstallHakimiPet.exe`，并自动输出 SHA-256，同时直接用于新用户下载与应用内自动更新）：
+双击根目录 **`一键打包便携版.cmd`**，或直接调用 `tools/package-release.mjs` 即可在 `dist-release/` 下同时生成 **完整免安装便携包** `HakimiPet-v<版本号>-win-x64.zip`（供新用户首次下载）与 **轻量应用内更新包** `HakimiPet-v<版本号>-update.zip`（仅约 80 MB，不含 1.25 GB 图集，供老用户在设置面板内秒速一键更新），并自动输出 SHA-256：
 
 ```powershell
-# 打包 2x 超分完整免安装便携版（默认内置运行时；加 --no-self-contained 可生成轻量框架依赖版）
+# 同时打包完整便携版 + 应用内轻量更新包（--update-only 仅打轻量包；--full-only 仅打完整包）
 node tools/package-release.mjs
 ```
 

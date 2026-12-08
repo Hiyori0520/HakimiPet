@@ -1,8 +1,10 @@
-// One-click Windows Portable Packager for HakimiPet
+// One-click Windows Portable & In-App Update Packager for HakimiPet
 // Usage:
-//   node tools/package-release.mjs                  (2x Real-ESRGAN HD full portable + bundled .NET runtime)
+//   node tools/package-release.mjs                  (Builds BOTH full 2x HD zip + lightweight *-update.zip)
 //   Optional flags:
 //     --version X.Y.Z      Override <Version> read from src-host/HakimiPet.Host.csproj
+//     --update-only        Build ONLY lightweight HakimiPet-vX.Y.Z-update.zip (~80 MB, skips 1.25 GB HD sheets)
+//     --full-only          Build ONLY full HakimiPet-vX.Y.Z-win-x64.zip (use when 2x HD sprite sheets changed)
 //     --no-self-contained  Build smaller framework-dependent zip (requires .NET 11 Desktop Runtime installed)
 //     --skip-build         Skip npm run build in src-ui
 //     --no-restore         Pass --no-restore to dotnet publish
@@ -37,6 +39,10 @@ const APP_VERSION = readAppVersion();
 const SELF_CONTAINED = !args.includes('--no-self-contained');
 const SKIP_BUILD = args.includes('--skip-build');
 const NO_RESTORE = args.includes('--no-restore');
+const UPDATE_ONLY = args.includes('--update-only');
+const FULL_ONLY = args.includes('--full-only');
+const BUILD_UPDATE = !FULL_ONLY;
+const BUILD_FULL = !UPDATE_ONLY;
 
 const DIST_ROOT = path.join(ROOT, 'dist-release');
 const HAS_CUSTOM_NAME = args.includes('--name');
@@ -45,6 +51,7 @@ const PKG_DIR = path.join(DIST_ROOT, PKG_NAME);
 const ZIP_PATH = HAS_CUSTOM_NAME
   ? path.join(DIST_ROOT, `${PKG_NAME}.zip`)
   : path.join(DIST_ROOT, `HakimiPet-v${APP_VERSION}-win-x64.zip`);
+const UPDATE_ZIP_PATH = path.join(DIST_ROOT, `HakimiPet-v${APP_VERSION}-update.zip`);
 
 function run(cmd, cmdArgs, cwd = ROOT) {
   console.log(`> ${cmd} ${cmdArgs.join(' ')}`);
@@ -144,7 +151,8 @@ async function prepareHdAssets(pkgAssetsDir) {
 }
 
 async function main() {
-  console.log(`\n=== Packaging HakimiPet v${APP_VERSION} (hd${SELF_CONTAINED ? ', self-contained' : ''}) ===`);
+  const modeLabel = UPDATE_ONLY ? 'update-only' : FULL_ONLY ? 'full-only' : 'full + lightweight-update';
+  console.log(`\n=== Packaging HakimiPet v${APP_VERSION} (${modeLabel}${SELF_CONTAINED ? ', self-contained' : ''}) ===`);
 
   await ensureUtilityExes();
 
@@ -153,7 +161,8 @@ async function main() {
   }
 
   await fs.rm(PKG_DIR, { recursive: true, force: true });
-  await fs.rm(ZIP_PATH, { force: true });
+  if (BUILD_FULL) await fs.rm(ZIP_PATH, { force: true });
+  if (BUILD_UPDATE) await fs.rm(UPDATE_ZIP_PATH, { force: true });
   await fs.mkdir(PKG_DIR, { recursive: true });
 
   const binDir = path.join(PKG_DIR, 'bin');
@@ -189,8 +198,6 @@ async function main() {
   await copyDir(path.join(ROOT, 'assets-ui'), path.join(PKG_DIR, 'assets-ui'));
   await fs.copyFile(path.join(ROOT, 'UninstallHakimiPet.exe'), path.join(PKG_DIR, 'UninstallHakimiPet.exe'));
 
-  await prepareHdAssets(path.join(PKG_DIR, 'assets-optimized'));
-
   const readme = `HakimiPet 哈基米桌宠 v${APP_VERSION} (2x 超分完整免安装版${SELF_CONTAINED ? ' · 内置运行时' : ' · 需 .NET 11'})
 =============================================
 
@@ -204,7 +211,7 @@ async function main() {
 个人配置与聊天记录自动保存在你的电脑 %LOCALAPPDATA%\\HakimiPet\\ 目录，不包含打包者的任何密钥或隐私数据。
 
 【内置自动更新与卸载】
-- 应用内自动检查更新：控制中心（Alt+Space）→「设置与关于」可一键检查并下载新版完整包，自动完成校验与替换，保留全部个人配置，异常自动回滚。
+- 应用内自动检查更新：控制中心（Alt+Space）→「设置与关于」可一键检测新版并自动下载轻量增量更新包（无需重新下载完整包，自动完成 SHA-256 校验与热替换，保留全部 2x 图集与个人配置，异常自动回滚）。
 - UninstallHakimiPet.exe：一键卸载工具。自动停止桌宠与后台守护进程、移除开机自启/AGY 联动注册表项、清理桌面/开始菜单快捷方式，并可选保留或删除个人配置与 AI 密钥。
 
 【核心玩法】
@@ -214,18 +221,56 @@ async function main() {
 `;
   await fs.writeFile(path.join(PKG_DIR, '使用说明.txt'), readme, 'utf8');
 
-  zipDir(PKG_DIR, ZIP_PATH, true, 'Fastest');
+  let updateInfo = null;
+  if (BUILD_UPDATE) {
+    console.log(`\n> Creating lightweight in-app update archive: ${path.basename(UPDATE_ZIP_PATH)}`);
+    zipDir(PKG_DIR, UPDATE_ZIP_PATH, false, 'Optimal');
+    const uBytes = (await fs.stat(UPDATE_ZIP_PATH)).size;
+    const uSha = await sha256File(UPDATE_ZIP_PATH);
+    updateInfo = {
+      path: UPDATE_ZIP_PATH,
+      name: path.basename(UPDATE_ZIP_PATH),
+      bytes: uBytes,
+      mb: (uBytes / (1024 * 1024)).toFixed(2),
+      sha256: uSha,
+    };
+  }
 
-  const folderMB = ((await dirSizeBytes(PKG_DIR)) / (1024 * 1024)).toFixed(1);
-  const zipBytes = (await fs.stat(ZIP_PATH)).size;
-  const zipMB = (zipBytes / (1024 * 1024)).toFixed(2);
-  const sha256 = await sha256File(ZIP_PATH);
+  let fullInfo = null;
+  if (BUILD_FULL) {
+    console.log(`\n> Copying 2x HD sprite sheets and creating full portable archive: ${path.basename(ZIP_PATH)}`);
+    await prepareHdAssets(path.join(PKG_DIR, 'assets-optimized'));
+    zipDir(PKG_DIR, ZIP_PATH, true, 'Fastest');
+    const folderMB = ((await dirSizeBytes(PKG_DIR)) / (1024 * 1024)).toFixed(1);
+    const zipBytes = (await fs.stat(ZIP_PATH)).size;
+    const sha256 = await sha256File(ZIP_PATH);
+    fullInfo = {
+      path: ZIP_PATH,
+      name: path.basename(ZIP_PATH),
+      folderMB,
+      bytes: zipBytes,
+      mb: (zipBytes / (1024 * 1024)).toFixed(2),
+      sha256,
+    };
+  }
 
-  console.log(`\n=== Portable Package Ready! ===`);
-  console.log(`Version: v${APP_VERSION}`);
-  console.log(`Folder : ${PKG_DIR} (${folderMB} MB)`);
-  console.log(`Archive: ${ZIP_PATH} (${zipMB} MB / ${zipBytes} bytes)`);
-  console.log(`SHA-256: ${sha256}`);
+  console.log(`\n=== Release Package Ready! (v${APP_VERSION}) ===`);
+  if (fullInfo) {
+    console.log(`Full Folder : ${PKG_DIR} (${fullInfo.folderMB} MB)`);
+    console.log(`Full Archive: ${fullInfo.path} (${fullInfo.mb} MB / ${fullInfo.bytes} bytes)`);
+    console.log(`Full SHA-256: ${fullInfo.sha256}`);
+  }
+  if (updateInfo) {
+    console.log(`Upd Archive : ${updateInfo.path} (${updateInfo.mb} MB / ${updateInfo.bytes} bytes)`);
+    console.log(`Upd SHA-256 : ${updateInfo.sha256}`);
+  }
+  console.log('\n--- GitHub Release Notes Checksum Lines ---');
+  if (fullInfo) {
+    console.log(`- **\`${fullInfo.name}\`**（新用户首次下载 · 2x 超分完整免安装版）· SHA-256: \`${fullInfo.sha256}\``);
+  }
+  if (updateInfo) {
+    console.log(`- **\`${updateInfo.name}\`**（老用户设置面板一键轻量更新包，仅 ${updateInfo.mb} MB）· SHA-256: \`${updateInfo.sha256}\``);
+  }
 }
 
 main().catch((err) => {

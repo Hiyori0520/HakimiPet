@@ -316,6 +316,7 @@ export interface UpdateStateSnapshot {
   publishedAt?: string | null;
   assetName?: string | null;
   assetSizeBytes: number;
+  isIncrementalPackage?: boolean;
   expectedSha256?: string | null;
   downloadedBytes: number;
   totalBytes: number;

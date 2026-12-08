@@ -97,7 +97,7 @@ HakimiPet/
 | `src-host/Services/PomodoroService.cs` | 番茄钟计时引擎：支持专注 / 短休 / 长休循环、暂停/继续/跳过/重置、系统提示音，并将每日专注完成次数与分钟数持久化到 `focus-stats.json`。 |
 | `src-host/Services/SystemSenseService.cs` | 系统环境感知引擎：基于 Win32 检测全屏游戏/视频/演示与锁屏自动免打扰隐藏、9 类前台场景分类（桌面 / IDE / 办公 / 设计 / 浏览器 / 聊天 / 影音 / 游戏 / 常规）、键鼠轻度空闲与 AFK 沉眠归来唤醒、以及久坐/喝水健康提醒。 |
 | `src-host/Services/ThemedMenuRenderer.cs` | 系统托盘菜单主题渲染器：自定义扁平圆角 WinForms `ContextMenuStrip` 外观，与前端 8 套深浅主题及自定义强调色实时保持一致。 |
-| `src-host/Services/UpdateService.cs` | 应用内自动检查更新与升级引擎：支持启动静默检查 GitHub Releases、SemVer 比对、统一完整便携包（`*-win-x64.zip`）匹配与 GitHub 原生 `digest`/SHA-256 校验、磁盘空间预检、流式下载进度/取消、Zip-Slip 防护，以及两阶段安全热替换与异常自动回滚（保留个人数据）。 |
+| `src-host/Services/UpdateService.cs` | 应用内自动检查更新与升级引擎：支持启动静默检查 GitHub Releases、SemVer 比对、本地已有 2x 图集时优先匹配轻量增量包（`*-update.zip`，约 80 MB）并在缺失图集或大版本改素材时自动回退完整包（`*-win-x64.zip`）、GitHub 原生 `digest`/SHA-256 校验、按包型动态磁盘空间预检、流式下载进度/取消、Zip-Slip 防护，以及两阶段安全热替换与异常自动回滚（保留个人数据与本地图集）。 |
 | `src-host/Services/Win32.cs` | Win32 P/Invoke 封装：透明窗口点击穿透（`WS_EX_TRANSPARENT` / `WS_EX_TOOLWINDOW`）、置顶定位、DPI 获取、全局热键注册、Windows 深色标题栏（`DwmSetWindowAttribute`）、全屏通知状态与窗口覆盖检测、系统键鼠空闲时长（`GetLastInputInfo`）。 |
 
 ---
@@ -202,7 +202,7 @@ HakimiPet/
 | 路径 | 作用说明 |
 | --- | --- |
 | `tools/create-shortcut.ps1` | PowerShell 快捷方式生成器：自动查找 `HakimiPet.exe` 并在项目根目录创建 `HakimiPet.lnk`（支持可选 `-AlsoDesktop`、`-AlsoStartMenu` 参数）。 |
-| `tools/package-release.mjs` | 便携版一键打包脚本：统一打包 2x 超分完整免安装版（`HakimiPet-v<版本号>-win-x64.zip`，自动读取 `.csproj` `<Version>` 并输出 SHA-256），自动内置 `UninstallHakimiPet.exe` 与 `HakimiPetLauncher.exe`。 |
+| `tools/package-release.mjs` | 便携版与更新包一键打包脚本：默认同时生成 2x 超分完整免安装版（`HakimiPet-v<版本号>-win-x64.zip`）与应用内轻量增量更新包（`HakimiPet-v<版本号>-update.zip`，仅 ~80 MB），支持 `--update-only` / `--full-only` 参数，自动读取 `.csproj` `<Version>` 并输出双包 SHA-256。 |
 | `tools/utilities/` | `UninstallHakimiPet.cs`、`HakimiPetLauncher.cs`、`app.manifest` 与 `build-tools.ps1`（使用系统自带 `csc.exe` 重编译单文件卸载器与启动器）。 |
 | `tools/build-assets/package.json` | 离线图集构建工具包配置（仅依赖图像处理库 `sharp`）。 |
 | `tools/build-assets/action-catalog.mjs` | 100 组原始动画的语义元数据字典（ID、分类、标签、工作态、钱袋档位、节日与作息映射）。 |
