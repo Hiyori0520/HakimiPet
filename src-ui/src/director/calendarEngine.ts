@@ -344,6 +344,18 @@ function matchFestivalsOnDate(date: Date, userBirthday?: string | null): Festiva
   return FESTIVAL_CATALOG.filter((f) => keys.has(f.key));
 }
 
+export function getTodayFestivalActionIds(now: Date = new Date(), userBirthday?: string | null): string[] {
+  const matched = matchFestivalsOnDate(now, userBirthday);
+  if (matched.length === 0) return [];
+  const ids = new Set<string>();
+  for (const fest of matched) {
+    for (const id of fest.actions) {
+      ids.add(id);
+    }
+  }
+  return [...ids];
+}
+
 export function getTodayCalendarInfo(now: Date = new Date(), userBirthday?: string | null): TodayCalendarInfo {
   const solar = Solar.fromDate(now);
   const lunar = solar.getLunar();

@@ -91,7 +91,7 @@ const DEFAULT_SENSE: SystemSenseSnapshot = {
   fullscreenDnd: false,
   dndReason: null,
   foregroundApp: null,
-  foregroundCategory: 'other',
+  foregroundCategory: 'desktop',
   idleSeconds: 0,
   isAfk: false,
   activeStreakMinutes: 0,

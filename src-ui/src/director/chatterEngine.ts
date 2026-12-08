@@ -58,6 +58,8 @@ const BROWSER_OR_CHAT_APPS = new Set([
 
 const SCENE_ACTIONS: Record<ChatterSceneId, readonly string[]> = {
   ide: ['mutter_screen', 'rig_thinking', 'work_note', 'rig_listening', 'work_coding'],
+  office: ['work_note', 'rig_reading', 'work_archiving', 'rig_thinking', 'mutter_screen'],
+  design: ['rig_drawing', 'talent_magic_flower', 'showcase_outfit', 'rig_proud', 'work_thinking'],
   game: ['game_rage', 'rig_proud', 'rig_puffed', 'click_tsundere', 'rig_surprised'],
   media: ['rig_hum', 'talent_hum', 'mutter_daydream', 'rig_happy'],
   browser_chat: ['mutter_screen', 'rig_puffed', 'click_tsundere', 'rig_annoyed', 'mutter_daydream'],
@@ -78,6 +80,16 @@ const SCENE_LINES: Record<BuiltInPersonaId, Record<ChatterSceneId, readonly stri
       '偷偷围观主人写代码，虽然看不懂但觉得好厉害喵！',
       '卡壳了吗？要不要对着本哈基米念一遍，说不定小黄鸭调试就灵了！',
       '键盘敲得噼里啪啦的，今天又是高产的一天呢~',
+    ],
+    office: [
+      '正在 {app} 里认真整理文档呀？哈基米也拿小本本陪你一起记笔记喵~',
+      '{app} 里的内容越写越工整啦，别忘了随手 Ctrl+S 保存哦！',
+      '看书看资料累了的话，抬头看看哈基米放松一下眼睛吧~',
+    ],
+    design: [
+      '哇！在用 {app} 搞创作呀？灵感火花噼里啪啦往外冒呢喵~',
+      '哈基米也在挥笔陪你画画做设计哦，这版一定超惊艳！',
+      '在 {app} 细抠细节辛苦啦，记得多保存几个版本防崩溃喵~',
     ],
     game: [
       '抓包！原来在玩 {app} 呀~ 带哈基米一起云上分嘛！',
@@ -142,6 +154,16 @@ const SCENE_LINES: Record<BuiltInPersonaId, Record<ChatterSceneId, readonly stri
       '喂，变量名起规范点啦，过两天你自己都看不懂怎么办！',
       '键盘都快被你敲出火星子了，{app} 欠你工资吗笨蛋？',
     ],
+    office: [
+      '哼，盯着 {app} 写了这么久，逻辑理顺了没呀？别忘了保存！',
+      '在 {app} 啃文档这么认真，算你今天没有偷懒啦~',
+      '喂，排完 {app} 的格式记得喝口水，眼睛都要盯成斗鸡眼了！',
+    ],
+    design: [
+      '在 {app} 调了半天还没定稿吗？快给本小姐看看成果呀！',
+      '切，用 {app} 搞创作的时候倒是挺专注的嘛…勉强夸你一句有品位！',
+      '提醒你一句！{app} 崩了没保存可别找本小姐哭鼻子哦！',
+    ],
     game: [
       '抓到了！！明目张胆开着 {app} 摸鱼，正事都做完了吗哼？',
       '玩 {app} 要是输了可别拍桌子吓到本小姐哦！',
@@ -202,6 +224,14 @@ const SCENE_LINES: Record<BuiltInPersonaId, Record<ChatterSceneId, readonly stri
       '有我安安静静在桌边陪你写 {app}，再难的逻辑也会慢慢变清晰哦~',
       '记得偶尔眨眨眼放松一下视焦距，眼睛舒服代码才写得顺手呢。',
     ],
+    office: [
+      '在 {app} 里一点点把想法落成文字真好呀，我安安静静陪着你呢~',
+      '处理 {app} 里的资料辛苦啦，每完成一小节记得给自己一点肯定哦~',
+    ],
+    design: [
+      '用 {app} 创造美好事物的样子好迷人呀，慢慢打磨不用着急~',
+      '灵感累了的话可以歇两分钟，我会守着 {app} 的画布等你回来~',
+    ],
     game: [
       '工作之余玩一会儿 {app} 放松心情也很棒呢，祝你玩得尽兴~',
       '开着 {app} 的时候就暂时忘掉烦恼吧，开心最重要啦~',
@@ -254,6 +284,14 @@ const SCENE_LINES: Record<BuiltInPersonaId, Record<ChatterSceneId, readonly stri
       '温馨提示：在 {app} 改完记得 `git diff` 看一眼，别把调试日志推上去了~',
       '写代码遇到玄学 Bug？先怀疑缓存，再怀疑异步竞态，最后怀疑自己少写个分号！',
       '围观 {app}：能跑就别动，要动先备份，程序员第一定律~',
+    ],
+    office: [
+      '检测到 {app}！今天是写方案、做表格，还是在跟文档排版激情互搏？',
+      '温馨提示：{app} 写完两段就按一次 Ctrl+S，防断电防蓝屏保平安~',
+    ],
+    design: [
+      '检测到创作工具 {app}！图层起名规范了吗？别全是“图层 1 拷贝 12”哈哈！',
+      '在 {app} 精修细节中：最终版_v2_真的最终版_绝不改了.psd 预定~',
     ],
     game: [
       '检测到 {app}！合法摸鱼窗口已开启，CPU 切换至娱乐模式~',
@@ -374,11 +412,31 @@ export function describeLiveScene(ctx: ChatterContext): LiveSceneSummary {
       vars,
     };
   }
-  if (isBrowserOrChat(sense?.foregroundApp)) {
+  if (sense?.foregroundCategory === 'design') {
+    return {
+      scene: 'design',
+      badge: `🎨 创作设计 · ${app}`,
+      detail: `用户正在 ${app} 进行设计/创作，连续活跃 ${minutes} 分钟`,
+      vars,
+    };
+  }
+  if (sense?.foregroundCategory === 'office') {
+    return {
+      scene: 'office',
+      badge: `📝 文档办公 · ${app}`,
+      detail: `用户正在 ${app} 处理文档或阅读资料，连续活跃 ${minutes} 分钟`,
+      vars,
+    };
+  }
+  if (
+    sense?.foregroundCategory === 'browser' ||
+    sense?.foregroundCategory === 'chat' ||
+    isBrowserOrChat(sense?.foregroundApp)
+  ) {
     return {
       scene: 'browser_chat',
-      badge: `🌐 逛网页/聊天 · ${app}`,
-      detail: `用户正在前台刷 ${app}，当前 ${hour} 点`,
+      badge: sense?.foregroundCategory === 'chat' ? `💬 聊天沟通 · ${app}` : `🌐 逛网页/查资料 · ${app}`,
+      detail: `用户正在前台使用 ${app}，当前 ${hour} 点`,
       vars,
     };
   }
@@ -517,11 +575,19 @@ export class ScenarioChatterEngine {
       }
       if (sense?.foregroundCategory === 'ide') {
         candidates.push({ scene: 'ide', weight: preferRoast ? 5 : 3 });
+      } else if (sense?.foregroundCategory === 'design') {
+        candidates.push({ scene: 'design', weight: 4 });
+      } else if (sense?.foregroundCategory === 'office') {
+        candidates.push({ scene: 'office', weight: 4 });
       } else if (sense?.foregroundCategory === 'game') {
         candidates.push({ scene: 'game', weight: preferRoast ? 6 : 3 });
       } else if (sense?.foregroundCategory === 'media') {
         candidates.push({ scene: 'media', weight: 4 });
-      } else if (isBrowserOrChat(sense?.foregroundApp)) {
+      } else if (
+        sense?.foregroundCategory === 'browser' ||
+        sense?.foregroundCategory === 'chat' ||
+        isBrowserOrChat(sense?.foregroundApp)
+      ) {
         candidates.push({ scene: 'browser_chat', weight: preferRoast ? 5 : 2 });
       }
 

@@ -95,7 +95,7 @@ HakimiPet/
 | `src-host/Services/AutoStartService.cs` | 普通 Windows 开机自启服务：读写当前用户注册表 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\HakimiPet`（无需管理员权限）。 |
 | `src-host/Services/AiChatService.cs` | 通用 AI 流式对话客户端：支持 OpenAI 兼容协议（含 DeepSeek 思考链 `reasoning_content`）、Google Gemini 原生 SSE 协议、Ollama 本地模型，负责本地对话历史持久化（`chat-history.json`）、流式输出取消、连通性测试及桌宠同步思考/写作/庆祝动画阶段回调。 |
 | `src-host/Services/PomodoroService.cs` | 番茄钟计时引擎：支持专注 / 短休 / 长休循环、暂停/继续/跳过/重置、系统提示音，并将每日专注完成次数与分钟数持久化到 `focus-stats.json`。 |
-| `src-host/Services/SystemSenseService.cs` | 系统环境感知引擎：基于 Win32 检测全屏游戏/视频/演示与锁屏自动免打扰隐藏、前台 IDE/游戏应用分类、键鼠空闲 AFK 沉眠与归来唤醒、以及久坐/喝水健康提醒。 |
+| `src-host/Services/SystemSenseService.cs` | 系统环境感知引擎：基于 Win32 检测全屏游戏/视频/演示与锁屏自动免打扰隐藏、9 类前台场景分类（桌面 / IDE / 办公 / 设计 / 浏览器 / 聊天 / 影音 / 游戏 / 常规）、键鼠轻度空闲与 AFK 沉眠归来唤醒、以及久坐/喝水健康提醒。 |
 | `src-host/Services/ThemedMenuRenderer.cs` | 系统托盘菜单主题渲染器：自定义扁平圆角 WinForms `ContextMenuStrip` 外观，与前端 8 套深浅主题及自定义强调色实时保持一致。 |
 | `src-host/Services/UpdateService.cs` | 应用内自动检查更新与升级引擎：支持启动静默检查 GitHub Releases、SemVer 比对、统一完整便携包（`*-win-x64.zip`）匹配与 GitHub 原生 `digest`/SHA-256 校验、磁盘空间预检、流式下载进度/取消、Zip-Slip 防护，以及两阶段安全热替换与异常自动回滚（保留个人数据）。 |
 | `src-host/Services/Win32.cs` | Win32 P/Invoke 封装：透明窗口点击穿透（`WS_EX_TRANSPARENT` / `WS_EX_TOOLWINDOW`）、置顶定位、DPI 获取、全局热键注册、Windows 深色标题栏（`DwmSetWindowAttribute`）、全屏通知状态与窗口覆盖检测、系统键鼠空闲时长（`GetLastInputInfo`）。 |
@@ -141,9 +141,10 @@ HakimiPet/
 
 | 文件 | 作用说明 |
 | --- | --- |
-| `src-ui/src/director/PetDirector.ts` | 桌宠大脑与状态机：调度待机随机小动作、点击/连戳情绪反应、拖拽悬空与重力落体物理、屏幕左右贴边探头（含鼠标直接拖出）、沿任务栏自由巡逻散步、多引擎 AI 状态池随机轮换（14–21s 自动换动作不重样）、额度钱袋 6 档演绎、番茄钟联动、系统感知事件与节日作息触发。 |
+| `src-ui/src/director/PetDirector.ts` | 桌宠大脑与状态机：调度桌面随机活力动作、轻度空闲与深度 AFK 轮换、9 类前台工作场景伴随演绎、点击/连戳/摸头情绪反应、拖拽悬空与重力落体物理、屏幕左右贴边探头、沿任务栏自由巡逻散步、多引擎 AI 状态池平滑轮换、额度钱袋 6 档演绎、番茄钟联动、系统感知事件与节日作息触发。 |
+| `src-ui/src/director/actionPools.ts` | 上下文动作池与节奏调度配置：定义桌面玩耍、轻/深空闲、番茄钟专注/休息、9 类前台工作场景与多引擎 AI 工作态的精选动作池、季节/时段/节日融合规则与平滑持续时长参数。 |
 | `src-ui/src/director/personas.ts` | 4 套内置性格人设预设（均衡元气猫耳娘、傲娇毒舌猫耳娘、温柔治愈系、码农吐槽搭子）+ 完整自定义人设解析器与 4 套一键灵感模板（支持自定义名称、短名、口癖、语调底板、System Prompt 与专属台词库），统一驱动气泡台词、随机吐槽与 AI 对话。 |
-| `src-ui/src/director/chatterEngine.ts` | 场景随机说话与趣味吐槽引擎：实时综合前台进程分类（IDE / 游戏 / 影音 / 浏览器聊天）、AI 运行与额度状态、未读任务、连续活跃时长与时段识别 11 类桌面场景，内置洗牌防重复场景词库，支持优先抽取用户自定义词库及生成 AI 即兴吐槽提示词。 |
+| `src-ui/src/director/chatterEngine.ts` | 场景随机说话与趣味吐槽引擎：实时综合前台进程分类（IDE / 办公 / 设计 / 游戏 / 影音 / 浏览器聊天）、AI 运行与额度状态、未读任务、连续活跃时长与时段识别 13 类桌面场景，内置洗牌防重复场景词库，支持优先抽取用户自定义词库及生成 AI 即兴吐槽提示词。 |
 | `src-ui/src/director/calendarEngine.ts` | 全年离线公历/农历节日与日常作息引擎（基于 `lunar-javascript`）：自动识别春节、元宵、清明、端午、七夕、中秋、国庆、重阳、冬至、腊八、万圣节、圣诞节、元旦、24 节气、用户生日以及早午晚餐/深夜作息，触发专属节日动作与问候。 |
 
 ### 5.5 桌宠主窗口 UI：`src-ui/src/pet/`

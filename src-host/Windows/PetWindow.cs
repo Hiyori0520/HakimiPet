@@ -1845,7 +1845,8 @@ public sealed class PetWindow : Window
             }
 
             // 2. Push snapshot to PetWindow when meaningful fields change or discrete events fire
-            var senseKey = $"{snap.Enabled}|{snap.FullscreenDnd}|{snap.ForegroundCategory}|{snap.IsAfk}|{snap.ActiveStreakMinutes}";
+            var idleBucket = snap.IsAfk ? 2 : (snap.IdleSeconds >= 45 ? 1 : 0);
+            var senseKey = $"{snap.Enabled}|{snap.FullscreenDnd}|{snap.ForegroundCategory}|{snap.ForegroundApp ?? ""}|{snap.IsAfk}|{idleBucket}|{snap.ActiveStreakMinutes}";
             if (_webReady && (events.Count > 0 || senseKey != _lastSenseKey))
             {
                 _lastSenseKey = senseKey;

@@ -44,12 +44,22 @@ function phaseLabel(p: PomodoroSnapshot): string {
 
 function categoryLabel(cat: SystemSenseSnapshot['foregroundCategory']): string {
   switch (cat) {
+    case 'desktop':
+      return 'Windows 桌面（随机玩耍）';
     case 'ide':
-      return '编程 IDE';
+      return '编程开发 IDE';
+    case 'office':
+      return '文档办公 / 阅读';
+    case 'design':
+      return '设计创作 / 剪辑';
+    case 'browser':
+      return '浏览器查资料';
+    case 'chat':
+      return '聊天沟通 / 会议';
     case 'game':
-      return '游戏窗口';
+      return '游戏娱乐';
     case 'media':
-      return '影音娱乐';
+      return '影音音乐放松';
     default:
       return '常规应用';
   }
@@ -272,7 +282,7 @@ export const FocusTab: React.FC<FocusTabProps> = ({
               checked={settings.appSenseEnabled}
               onChange={(e) => onUpdateSettings({ appSenseEnabled: e.target.checked })}
             />
-            <span>IDE 写代码 / 游戏进程温和陪伴感知</span>
+            <span>按前台工作场景自适应伴随动作（桌面 / 编程 / 办公 / 设计 / 影音 / 游戏）</span>
           </label>
           <div className="sense-inline-setting">
             <label className="switch-label">

@@ -91,6 +91,8 @@ export type ChatterMode = 'auto' | 'roast' | 'chat';
 
 export type ChatterSceneId =
   | 'ide'
+  | 'office'
+  | 'design'
   | 'game'
   | 'media'
   | 'browser_chat'
@@ -262,12 +264,23 @@ export interface PomodoroSnapshot {
   todayFocusMinutes: number;
 }
 
+export type ForegroundCategory =
+  | 'desktop'
+  | 'ide'
+  | 'office'
+  | 'design'
+  | 'browser'
+  | 'chat'
+  | 'media'
+  | 'game'
+  | 'other';
+
 export interface SystemSenseSnapshot {
   enabled: boolean;
   fullscreenDnd: boolean;
   dndReason?: string | null;
   foregroundApp?: string | null;
-  foregroundCategory: 'ide' | 'game' | 'media' | 'other';
+  foregroundCategory: ForegroundCategory;
   idleSeconds: number;
   isAfk: boolean;
   activeStreakMinutes: number;

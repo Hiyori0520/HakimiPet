@@ -1,5 +1,4 @@
 import type {
-  ActionDef,
   ChatterMode,
   ChatterSceneId,
   ChatterSettings,
@@ -19,7 +18,19 @@ import { SpriteEngine } from '../engine/SpriteEngine';
 import { postToHost } from '../bridge/hostBridge';
 import { DEFAULT_CUSTOM_PERSONA, formatDurationZh, pickPersonaLine, type LineCategory } from './personas';
 import { buildAiChatterPrompts, ScenarioChatterEngine, type ChatterContext } from './chatterEngine';
-import { CalendarScheduler, getSeasonForMonth, type CalendarSettings } from './calendarEngine';
+import { CalendarScheduler, type CalendarSettings } from './calendarEngine';
+import {
+  AFK_HOLD_POOL,
+  AFK_INTERLUDE_POOL,
+  EVENT_ACTION_POOLS,
+  WORKING_ACTIVITIES,
+  buildAmbientPool,
+  buildWorkActionPool,
+  getAmbientTiming,
+  isWorkAmbientContext,
+  resolveAmbientContext,
+  type AmbientContext,
+} from './actionPools';
 
 interface DirectorCallbacks {
   onBubble: (text: string | null, durationMs?: number) => void;
@@ -60,67 +71,8 @@ const QUOTA_LINE_CAT: Record<number, LineCategory> = {
   0: 'quota_0',
 };
 
-const WORKING_ACTIVITIES = new Set<WorkActivity>([
-  'thinking',
-  'reading',
-  'writing',
-  'running',
-  'searching',
-  'archiving',
-  'delegating',
-  'eating_token',
-  'waiting',
-]);
-
-/** Curated multi-action pools per AI work state — seamlessly mixes 2x HD sprites & Live2D poses! */
-const WORK_ACTION_POOLS: Record<WorkActivity, string[]> = {
-  thinking: ['work_thinking', 'rig_thinking', 'work_deep_think', 'mutter_daydream', 'work_pacing', 'mutter_screen'],
-  reading: ['work_note', 'rig_reading', 'rig_listening', 'mutter_screen', 'work_thinking', 'work_archiving'],
-  writing: ['work_coding', 'rig_writing', 'rig_drawing', 'work_busy', 'work_note', 'mutter_screen'],
-  running: ['work_busy', 'rig_running', 'work_coding', 'rig_busy_left', 'rig_busy_right', 'rig_swamped_left', 'rig_swamped_right', 'work_pacing'],
-  searching: ['work_pacing', 'rig_searching', 'work_thinking', 'mutter_screen', 'work_note'],
-  archiving: ['work_archiving', 'rig_compact', 'mutter_wipe', 'work_note'],
-  delegating: ['rig_delegating', 'work_pacing', 'work_busy', 'talent_star_spirit', 'work_note'],
-  eating_token: ['work_eat_token', 'rig_redhot', 'meal_snack', 'work_busy'],
-  waiting: ['rig_asking', 'interact_knock_desk', 'click_wave', 'interact_jump_grab', 'click_tail_slap'],
-  celebrate: ['work_celebrate', 'rig_happy', 'rig_proud', 'click_happy', 'talent_dance_cute', 'talent_dance_swing', 'talent_butterflies'],
-  error: ['rig_oops', 'rig_dizzy', 'react_startled', 'game_rage', 'rig_surprised', 'click_tsundere'],
-  idle: ['idle_breathe', 'rig_idle', 'rig_idle_2', 'rig_idle_3'],
-  offline: ['idle_breathe'],
-};
-
-/** Curated multi-action pools for discrete life, system, chat, click, and completion events. */
-const EVENT_ACTION_POOLS = {
-  greeting: ['click_wave', 'click_curtsy', 'click_happy', 'rig_happy', 'talent_magic_flower'],
-  edge_return: ['click_happy', 'rig_happy', 'click_wave', 'interact_jump_grab', 'click_curtsy'],
-  theme_switch: ['showcase_outfit', 'showcase_spin360', 'rig_proud', 'click_curtsy', 'talent_magic_flower'],
-  persona_switch: ['showcase_outfit', 'showcase_spin360', 'rig_proud', 'click_curtsy', 'click_happy'],
-  turn_complete: ['work_celebrate', 'rig_happy', 'rig_proud', 'rig_update', 'click_happy', 'talent_dance_cute', 'talent_dance_swing', 'talent_butterflies', 'click_curtsy'],
-  turn_error: ['rig_oops', 'rig_dizzy', 'react_startled', 'game_rage', 'rig_surprised', 'click_tsundere'],
-  waiting_user: ['rig_asking', 'interact_knock_desk', 'click_wave', 'interact_jump_grab', 'click_tail_slap'],
-  high_token: ['work_eat_token', 'rig_redhot', 'meal_snack', 'meal_hotpot'],
-  compacting: ['rig_compact', 'work_archiving', 'mutter_wipe', 'work_note'],
-  quota_refilled: ['quota_full', 'rig_update', 'rig_forgiven', 'work_celebrate', 'fest_spring_redpacket', 'click_happy'],
-  afk_enter: ['routine_nap', 'rig_sleeping', 'routine_yawn', 'rig_yawn', 'rig_tired', 'mutter_daydream'],
-  afk_return: ['routine_doze_wake', 'rig_surprised', 'meal_sneak_snack', 'react_startled', 'click_shy'],
-  sedentary_remind: ['routine_stretch', 'rig_stretch', 'patrol_run', 'talent_dance_swing', 'interact_jump_grab'],
-  hydration_remind: ['click_wave', 'rig_asking', 'interact_knock_desk', 'meal_watermelon', 'rig_stretch'],
-  ide_coding: ['work_coding', 'rig_writing', 'mutter_screen', 'work_note', 'work_busy'],
-  game_detected: ['game_rage', 'rig_redhot', 'click_happy', 'talent_gomoku', 'talent_rubik'],
-  pomo_focus_start: ['work_note', 'rig_reading', 'work_coding', 'work_thinking', 'mutter_wipe'],
-  pomo_focus_done: ['work_celebrate', 'rig_proud', 'rig_happy', 'talent_dance_cute', 'talent_butterflies'],
-  pomo_break_done: ['routine_stretch', 'rig_stretch', 'click_wave', 'talent_dance_swing', 'click_happy'],
-  pomo_ambient: ['work_note', 'rig_reading', 'rig_thinking', 'work_coding', 'mutter_daydream', 'work_thinking', 'mutter_wipe'],
-  patrol: ['patrol_run', 'patrol_crab', 'patrol_float'],
-  click_1: ['click_wave', 'rig_happy', 'click_happy', 'click_curtsy', 'showcase_spin360'],
-  click_2: ['click_happy', 'rig_proud', 'talent_dance_swing', 'interact_jump_grab', 'talent_bubbles'],
-  click_3: ['click_shy', 'rig_surprised', 'react_startled', 'interact_knock_desk', 'talent_magic_flower'],
-  click_4: ['click_tsundere', 'rig_puffed', 'rig_annoyed', 'rig_sulk', 'click_tail_slap', 'game_rage'],
-  pet_1: ['rig_pat'],
-  pet_2: ['rig_pat', 'rig_coaxed', 'rig_happy', 'rig_hum'],
-  pet_3: ['rig_hum', 'rig_pat', 'rig_coaxed', 'talent_butterflies', 'click_happy'],
-  pet_coax: ['rig_coaxed', 'rig_forgiven', 'rig_pat'],
-} as const;
+const MIN_WORK_ACTION_DWELL_MS = 3_200;
+const CONTEXT_REACT_COOLDOWN_MS = 12_000;
 
 export class PetDirector {
   private engine: SpriteEngine;
@@ -156,21 +108,32 @@ export class PetDirector {
   private currentWorkActivity: WorkActivity | null = null;
   private currentWorkActionId: string | null = null;
   private workRotateTimer: number | null = null;
+  private workPlaySeq = 0;
+  private workActionStartedAt = 0;
+  private pendingWorkActivity: WorkActivity | null = null;
+  private workDwellTimer: number | null = null;
   private chatPhase: 'idle' | 'thinking' | 'writing' | 'eating_token' = 'idle';
   private pomoFocusActive = false;
   private isAfkSleeping = false;
 
   private calendar = new CalendarScheduler();
+  private calendarUserBirthday = '';
   private calendarTimer: number | null = null;
   private calendarInitTimer: number | null = null;
 
   private clickTimes: number[] = [];
   private petTimes: number[] = [];
   private lastPokeAngryAt = 0;
-  private recentAmbientIds: string[] = [];
+  private lastPlayedAmbientId: string | null = null;
   private poolBags = new Map<string, string[]>();
   private lastPoolPick = new Map<string, string>();
   private ambientTimer: number | null = null;
+  private ambientHoldTimer: number | null = null;
+  private ambientSeq = 0;
+  private activeAmbientContext: AmbientContext | null = null;
+  private contextDwellTimer: number | null = null;
+  private lastContextReactAt = 0;
+  private afkRotateTimer: number | null = null;
   private fallRaf = 0;
   private patrolRaf = 0;
   private patrolPauseTimer: number | null = null;
@@ -360,6 +323,7 @@ export class PetDirector {
   }
 
   setCalendarSettings(settings: CalendarSettings): void {
+    this.calendarUserBirthday = settings.userBirthday ?? '';
     this.calendar.updateSettings(settings);
   }
 
@@ -370,6 +334,7 @@ export class PetDirector {
   ): void {
     const canAnimate =
       !this.paused &&
+      !this.dndHidden &&
       this.edgeDock === 'none' &&
       this.busyState !== 'drag' &&
       this.busyState !== 'fall' &&
@@ -380,14 +345,11 @@ export class PetDirector {
       this.chatPhase = phase;
       if (!canAnimate) return;
       if (this.busyState !== 'ai_working' || phaseChanged || !this.currentWorkActionId) {
-        const actionId = this.pickWorkAction(phase);
-        this.stopMotion();
-        this.busyState = 'ai_working';
-        this.currentWorkActionId = actionId;
-        this.currentWorkActivity = phase;
-        void this.engine.play(actionId, { mode: 'hold', flipped: false });
-        this.scheduleWorkRotate();
-        this.reportStatus();
+        if (this.busyState !== 'ai_working') {
+          this.stopMotion();
+          this.busyState = 'ai_working';
+        }
+        this.startWorkAction(phase);
       }
       return;
     }
@@ -415,6 +377,8 @@ export class PetDirector {
 
     // Cancelled / idle
     if (this.busyState === 'ai_working' && !this.hasLiveWork()) {
+      this.clearWorkRotateTimer();
+      this.workPlaySeq += 1;
       this.currentWorkActionId = null;
       this.currentWorkActivity = null;
       this.engine.releaseHold(() => this.returnToIdleOrWork());
@@ -422,7 +386,7 @@ export class PetDirector {
   }
 
   private checkCalendarSchedule(): void {
-    if (this.paused) return;
+    if (this.paused || this.dndHidden) return;
     if (this.busyState === 'drag' || this.busyState === 'fall' || this.busyState === 'land') return;
     if (this.busyState === 'ai_working' || this.busyState === 'ai_event' || this.chatPhase !== 'idle') return;
 
@@ -435,14 +399,7 @@ export class PetDirector {
     }
 
     this.stopMotion();
-    this.busyState = 'ambient';
-    this.cb.onBubble(due.bubble, 4800);
-    void this.engine.play(due.actionId, {
-      mode: 'once',
-      flipped: false,
-      onComplete: () => this.returnToIdleOrWork(),
-    });
-    this.reportStatus();
+    void this.playOnce(due.actionId, due.bubble, 4800);
   }
 
   setGeometry(g: WindowGeometry): void {
@@ -473,7 +430,7 @@ export class PetDirector {
       this.stopMotion();
       this.clearChatterTimer();
     } else if (!this.dndHidden) {
-      if (this.busyState === 'idle') this.scheduleNextAmbient();
+      this.resumeAutonomousBehavior();
       this.scheduleNextChatter();
     }
   }
@@ -488,108 +445,160 @@ export class PetDirector {
       this.clearChatterTimer();
       this.cb.onBubble(null);
     } else if (!this.paused) {
-      if (this.hasLiveWork()) {
-        this.syncLiveWorkAnimation();
-      } else if (this.busyState === 'idle') {
-        this.scheduleNextAmbient();
-      }
+      this.resumeAutonomousBehavior();
       this.scheduleNextChatter();
     }
   }
 
   /** Handle Win32 SystemSense snapshots and discrete AFK / Sedentary / Hydration / IDE events. */
   handleSystemSense(snapshot: SystemSenseSnapshot, events?: SystemSenseEvent[]): void {
+    const prevContext = this.getCurrentAmbientContext();
+    const wasAfkSleeping = this.isAfkSleeping;
     this.latestSystemSense = snapshot;
-    if (!events || events.length === 0 || this.dndHidden || this.paused) return;
 
     const canAnimate =
+      !this.dndHidden &&
+      !this.paused &&
       this.edgeDock === 'none' &&
       this.busyState !== 'drag' &&
       this.busyState !== 'fall' &&
       this.busyState !== 'land';
 
-    for (const evt of events) {
-      switch (evt.type) {
-        case 'afk_enter': {
-          if (this.busyState === 'idle' && !this.hasLiveWork() && !this.pomoFocusActive) {
-            this.isAfkSleeping = true;
-            const text = this.line('afk_enter');
-            if (canAnimate) {
-              this.stopMotion();
-              this.busyState = 'ambient';
-              this.cb.onBubble(text, 3500);
-              void this.engine.play(this.pickPool('afk_enter', EVENT_ACTION_POOLS.afk_enter), { mode: 'hold', flipped: false });
-              this.reportStatus();
-            } else {
-              this.cb.onBubble(text, 3500);
+    let eventAnimated = false;
+    let handledAfkReturn = false;
+
+    if (events && events.length > 0 && !this.dndHidden && !this.paused) {
+      for (const evt of events) {
+        switch (evt.type) {
+          case 'afk_enter': {
+            if (!this.hasLiveWork() && !this.pomoFocusActive) {
+              this.isAfkSleeping = true;
+              const text = this.line('afk_enter');
+              if (canAnimate && (this.busyState === 'idle' || this.busyState === 'ambient')) {
+                this.enterAfkIdlePose(true, text);
+                eventAnimated = true;
+              } else {
+                this.cb.onBubble(text, 3500);
+              }
             }
+            break;
           }
-          break;
-        }
 
-        case 'afk_return': {
-          this.isAfkSleeping = false;
-          const text = this.line('afk_return', { minutes: evt.minutes });
-          if (canAnimate && !this.hasLiveWork()) {
-            this.playAiEvent(this.pickPool('afk_return', EVENT_ACTION_POOLS.afk_return), text, 4000);
-          } else {
-            this.cb.onBubble(text, 3600);
-          }
-          break;
-        }
-
-        case 'sedentary_remind': {
-          const text = this.line('sedentary_remind', { minutes: evt.minutes });
-          if (canAnimate && this.busyState !== 'ai_working') {
-            this.playAiEvent(this.pickPool('sedentary_remind', EVENT_ACTION_POOLS.sedentary_remind), text, 5000);
-          } else {
-            this.cb.onBubble(text, 5000);
-          }
-          break;
-        }
-
-        case 'hydration_remind': {
-          const text = this.line('hydration_remind', { minutes: evt.minutes });
-          if (canAnimate && this.busyState === 'idle') {
-            this.playAiEvent(this.pickPool('hydration_remind', EVENT_ACTION_POOLS.hydration_remind), text, 4500);
-          } else {
-            this.cb.onBubble(text, 4500);
-          }
-          break;
-        }
-
-        case 'ide_coding': {
-          if (this.busyState === 'idle' && !this.hasLiveWork() && !this.pomoFocusActive) {
-            const text = this.line('ide_coding', { app: evt.app ?? 'IDE' });
-            if (canAnimate) {
-              void this.playOnce(this.pickPool('ide_coding', EVENT_ACTION_POOLS.ide_coding), text, 3600);
+          case 'afk_return': {
+            this.isAfkSleeping = false;
+            handledAfkReturn = true;
+            this.clearAfkRotateTimer();
+            const text = this.line('afk_return', { minutes: evt.minutes });
+            if (canAnimate && !this.hasLiveWork()) {
+              this.playAiEvent(this.pickPool('afk_return', EVENT_ACTION_POOLS.afk_return), text, 4000);
+              eventAnimated = true;
             } else {
               this.cb.onBubble(text, 3600);
             }
+            break;
           }
-          break;
-        }
 
-        case 'game_detected': {
-          if (this.busyState === 'idle' && !this.hasLiveWork() && !this.pomoFocusActive) {
-            const text = this.line('game_detected', { app: evt.app ?? '游戏' });
-            if (canAnimate) {
-              void this.playOnce(this.pickPool('game_detected', EVENT_ACTION_POOLS.game_detected), text, 3400);
+          case 'sedentary_remind': {
+            const text = this.line('sedentary_remind', { minutes: evt.minutes });
+            if (canAnimate && this.busyState !== 'ai_working') {
+              this.playAiEvent(this.pickPool('sedentary_remind', EVENT_ACTION_POOLS.sedentary_remind), text, 5000);
+              eventAnimated = true;
             } else {
-              this.cb.onBubble(text, 3400);
+              this.cb.onBubble(text, 5000);
             }
+            break;
           }
-          break;
+
+          case 'hydration_remind': {
+            const text = this.line('hydration_remind', { minutes: evt.minutes });
+            if (canAnimate && this.busyState === 'idle') {
+              this.playAiEvent(this.pickPool('hydration_remind', EVENT_ACTION_POOLS.hydration_remind), text, 4500);
+              eventAnimated = true;
+            } else {
+              this.cb.onBubble(text, 4500);
+            }
+            break;
+          }
+
+          case 'ide_coding': {
+            if (this.busyState === 'idle' && !this.hasLiveWork() && !this.pomoFocusActive) {
+              const text = this.line('ide_coding', { app: evt.app ?? 'IDE' });
+              if (canAnimate) {
+                void this.playOnce(this.pickPool('ide_coding', EVENT_ACTION_POOLS.ide_coding), text, 3600);
+                eventAnimated = true;
+              } else {
+                this.cb.onBubble(text, 3600);
+              }
+            }
+            break;
+          }
+
+          case 'game_detected': {
+            if (this.busyState === 'idle' && !this.hasLiveWork() && !this.pomoFocusActive) {
+              const text = this.line('game_detected', { app: evt.app ?? '游戏' });
+              if (canAnimate) {
+                void this.playOnce(this.pickPool('game_detected', EVENT_ACTION_POOLS.game_detected), text, 3400);
+                eventAnimated = true;
+              } else {
+                this.cb.onBubble(text, 3400);
+              }
+            }
+            break;
+          }
         }
+      }
+    }
+
+    // Reconcile AFK wake-up even if afk_return event fired while DND/paused or was skipped
+    if (wasAfkSleeping && !snapshot.isAfk && !handledAfkReturn) {
+      this.isAfkSleeping = false;
+      this.clearAfkRotateTimer();
+      if (canAnimate && !this.hasLiveWork() && this.busyState === 'ambient' && this.activeAmbientContext === 'afk_sleep') {
+        const seq = this.ambientSeq;
+        this.engine.releaseHold(() => {
+          if (seq === this.ambientSeq && this.busyState === 'ambient') {
+            this.returnToIdleOrWork();
+          }
+        });
+        return;
+      }
+    }
+
+    if (!canAnimate || this.hasLiveWork()) return;
+
+    const nextContext = this.getCurrentAmbientContext();
+    if (eventAnimated) {
+      this.lastContextReactAt = Date.now();
+      return;
+    }
+
+    if (nextContext === 'afk_sleep') {
+      if (this.busyState === 'idle') {
+        this.enterAfkIdlePose(false);
+      }
+      return;
+    }
+
+    if (prevContext !== nextContext) {
+      if (this.busyState === 'idle') {
+        this.onAmbientContextChanged(nextContext);
+      } else if (
+        this.busyState === 'ambient' &&
+        this.ambientHoldTimer !== null &&
+        this.activeAmbientContext !== nextContext
+      ) {
+        // User left the previous work app while we are holding a work pose — smoothly wind down after a short dwell
+        this.scheduleContextDwell(nextContext, true);
       }
     }
   }
 
   /** Handle Host Pomodoro state & focus/break completion celebrations (P2). */
   handlePomodoro(snapshot: PomodoroSnapshot, eventType?: string | null): void {
+    const prevContext = this.getCurrentAmbientContext();
     this.latestPomodoro = snapshot;
     this.pomoFocusActive = snapshot.running && !snapshot.paused && snapshot.phase === 'focus';
-    if (!eventType || this.dndHidden || this.paused) return;
+    if (this.dndHidden || this.paused) return;
 
     const canAnimate =
       this.edgeDock === 'none' &&
@@ -597,10 +606,12 @@ export class PetDirector {
       this.busyState !== 'fall' &&
       this.busyState !== 'land';
 
+    let eventAnimated = false;
     if (eventType === 'focus_start') {
       const text = this.line('pomo_focus_start');
       if (canAnimate && !this.hasLiveWork()) {
         void this.playOnce(this.pickPool('pomo_focus_start', EVENT_ACTION_POOLS.pomo_focus_start), text, 3800);
+        eventAnimated = true;
       } else {
         this.cb.onBubble(text, 3800);
       }
@@ -608,6 +619,7 @@ export class PetDirector {
       const text = this.line('pomo_focus_done');
       if (canAnimate) {
         this.playAiEvent(this.pickPool('pomo_focus_done', EVENT_ACTION_POOLS.pomo_focus_done), text, 5000);
+        eventAnimated = true;
       } else {
         this.cb.onBubble(text, 5000);
       }
@@ -615,9 +627,15 @@ export class PetDirector {
       const text = this.line('pomo_break_done');
       if (canAnimate && !this.hasLiveWork()) {
         this.playAiEvent(this.pickPool('pomo_break_done', EVENT_ACTION_POOLS.pomo_break_done), text, 4200);
+        eventAnimated = true;
       } else {
         this.cb.onBubble(text, 4200);
       }
+    }
+
+    const nextContext = this.getCurrentAmbientContext();
+    if (!eventAnimated && canAnimate && !this.hasLiveWork() && prevContext !== nextContext && this.busyState === 'idle') {
+      this.scheduleNextAmbient();
     }
   }
 
@@ -709,7 +727,7 @@ export class PetDirector {
     }
     if (this.busyState === 'drag' || this.busyState === 'fall') return;
 
-    this.isAfkSleeping = false;
+    this.clearAfkStateOnInteraction();
     this.petTimes = [];
     this.stopMotion();
     this.currentWorkActionId = null;
@@ -764,7 +782,7 @@ export class PetDirector {
       return;
     }
 
-    this.isAfkSleeping = false;
+    this.clearAfkStateOnInteraction();
     const now = Date.now();
     const wasUpset = this.clickTimes.length >= 3 && now - this.lastPokeAngryAt < 10_000;
     this.clickTimes = [];
@@ -1391,6 +1409,7 @@ export class PetDirector {
       // Transition cleanly out of held AI work animation via natural outro
       if (this.busyState === 'ai_working') {
         this.clearWorkRotateTimer();
+        this.workPlaySeq += 1;
         this.currentWorkActivity = null;
         this.currentWorkActionId = null;
         this.engine.releaseHold(() => this.returnToIdleOrWork());
@@ -1403,52 +1422,123 @@ export class PetDirector {
     if (enteringWork) {
       this.stopMotion();
       this.busyState = 'ai_working';
-    }
-
-    // Only switch immediately if entering work or the activity category changed;
-    // within the same sustained activity, scheduleWorkRotate() rotates actions every 14-21s!
-    if (!enteringWork && this.currentWorkActivity === activity && this.currentWorkActionId) {
-      if (this.workRotateTimer === null) this.scheduleWorkRotate();
+      this.startWorkAction(activity);
       return;
     }
 
+    // Same sustained activity: keep current animation running and ensure hold rotation timer is armed
+    if (this.currentWorkActivity === activity && this.currentWorkActionId) {
+      this.clearWorkDwellTimer();
+      if (this.workRotateTimer === null && this.supportsSmoothHold(this.currentWorkActionId)) {
+        this.scheduleWorkRotate();
+      }
+      return;
+    }
+
+    // Urgent states switch immediately; non-urgent rapid tool hops respect minimum dwell to prevent flickering
+    const elapsed = Date.now() - this.workActionStartedAt;
+    if (this.isUrgentWorkActivity(activity) || elapsed >= MIN_WORK_ACTION_DWELL_MS) {
+      this.startWorkAction(activity);
+      return;
+    }
+
+    this.pendingWorkActivity = activity;
+    if (this.workDwellTimer === null) {
+      const waitMs = Math.max(180, MIN_WORK_ACTION_DWELL_MS - elapsed);
+      this.workDwellTimer = window.setTimeout(() => {
+        this.workDwellTimer = null;
+        if (this.paused || this.dndHidden || this.edgeDock !== 'none') return;
+        if (this.busyState !== 'ai_working' || this.chatPhase !== 'idle') return;
+        const target = this.pendingWorkActivity ?? this.latestHub?.aggregateActivity ?? null;
+        this.pendingWorkActivity = null;
+        if (target && WORKING_ACTIVITIES.has(target) && target !== this.currentWorkActivity) {
+          this.startWorkAction(target);
+        }
+      }, waitMs);
+    }
+  }
+
+  private startWorkAction(activity: WorkActivity): void {
+    this.clearWorkRotateTimer();
+    this.clearWorkDwellTimer();
     const desiredAction = this.pickWorkAction(activity);
+    const seq = ++this.workPlaySeq;
+    const smoothHold = this.supportsSmoothHold(desiredAction);
+
     this.currentWorkActivity = activity;
     this.currentWorkActionId = desiredAction;
-    void this.engine.play(desiredAction, {
-      mode: 'hold',
-      flipped: false,
-    });
-    this.scheduleWorkRotate();
-    this.reportStatus();
+    this.workActionStartedAt = Date.now();
+
+    if (smoothHold) {
+      void this.engine
+        .play(desiredAction, {
+          mode: 'hold',
+          flipped: false,
+        })
+        .then((ok) => {
+          if (seq !== this.workPlaySeq || this.busyState !== 'ai_working') return;
+          if (!ok) {
+            this.returnToIdleOrWork();
+            return;
+          }
+          this.reportStatus();
+          this.scheduleWorkRotate();
+        });
+      return;
+    }
+
+    // One-shot work sprites (without loopRange) play one full smooth cycle then chain directly to the next work action
+    void this.engine
+      .play(desiredAction, {
+        mode: 'once',
+        flipped: false,
+        onComplete: () => {
+          if (seq !== this.workPlaySeq || this.busyState !== 'ai_working') return;
+          if (this.paused || this.dndHidden || this.edgeDock !== 'none') return;
+          const nextAct =
+            this.chatPhase !== 'idle'
+              ? this.chatPhase
+              : (this.pendingWorkActivity ?? this.latestHub?.aggregateActivity ?? this.currentWorkActivity);
+          if (nextAct && WORKING_ACTIVITIES.has(nextAct)) {
+            this.startWorkAction(nextAct);
+          } else {
+            this.returnToIdleOrWork();
+          }
+        },
+      })
+      .then((ok) => {
+        if (seq !== this.workPlaySeq || this.busyState !== 'ai_working') return;
+        if (!ok) {
+          this.returnToIdleOrWork();
+          return;
+        }
+        this.reportStatus();
+      });
   }
 
   /** Rotate to another fitting action inside the active work state's pool during long sessions. */
   private scheduleWorkRotate(): void {
     this.clearWorkRotateTimer();
     if (this.paused || this.dndHidden || this.edgeDock !== 'none') return;
-    const delayMs = 14_000 + Math.random() * 7_500;
+    const delayMs = 9_500 + Math.random() * 6_000;
     this.workRotateTimer = window.setTimeout(() => {
       this.workRotateTimer = null;
       if (this.paused || this.dndHidden || this.edgeDock !== 'none') return;
       if (this.busyState !== 'ai_working' || !this.currentWorkActivity) return;
 
-      const activity = this.chatPhase !== 'idle' ? this.chatPhase : this.currentWorkActivity;
-      const pool = WORK_ACTION_POOLS[activity];
-      if (!pool || pool.length <= 1) return;
-
-      const nextAction = this.pickWorkAction(activity);
-      if (nextAction === this.currentWorkActionId) {
-        this.scheduleWorkRotate();
+      const activity =
+        this.chatPhase !== 'idle'
+          ? this.chatPhase
+          : (this.pendingWorkActivity ?? this.latestHub?.aggregateActivity ?? this.currentWorkActivity);
+      if (!WORKING_ACTIVITIES.has(activity)) {
+        this.returnToIdleOrWork();
         return;
       }
-      this.currentWorkActionId = nextAction;
-      void this.engine.play(nextAction, {
-        mode: 'hold',
-        flipped: false,
-      });
-      this.reportStatus();
-      this.scheduleWorkRotate();
+
+      const pool = buildWorkActionPool(activity, this.latestHub, this.hasAction);
+      if (pool.length <= 1) return;
+
+      this.startWorkAction(activity);
     }, delayMs);
   }
 
@@ -1457,21 +1547,51 @@ export class PetDirector {
       window.clearTimeout(this.workRotateTimer);
       this.workRotateTimer = null;
     }
+    this.clearWorkDwellTimer();
+  }
+
+  private clearWorkDwellTimer(): void {
+    this.pendingWorkActivity = null;
+    if (this.workDwellTimer !== null) {
+      window.clearTimeout(this.workDwellTimer);
+      this.workDwellTimer = null;
+    }
+  }
+
+  private isUrgentWorkActivity(activity: WorkActivity): boolean {
+    return activity === 'waiting' || activity === 'eating_token';
+  }
+
+  private hasAction = (id: string): boolean => Boolean(this.engine.getAction(id));
+
+  private supportsSmoothHold(actionId: string): boolean {
+    const act = this.engine.getAction(actionId);
+    if (!act) return false;
+    return act.kind === 'live2d' || Boolean(act.loop || act.loopRange);
   }
 
   private pickWorkAction(activity: WorkActivity): string {
-    const pool = WORK_ACTION_POOLS[activity];
-    if (!pool || pool.length === 0) return 'work_thinking';
-    return this.pickPool(`work:${activity}`, pool);
+    const pool = buildWorkActionPool(activity, this.latestHub, this.hasAction);
+    return this.pickPool(`work:${activity}`, pool, this.currentWorkActionId ?? undefined);
   }
 
   /** Non-repeating bag-shuffle picker so consecutive entries in any state never duplicate. */
-  private pickPool(key: string, pool: readonly string[]): string {
-    if (pool.length <= 1) return pool[0] ?? 'idle_breathe';
+  private pickPool(key: string, pool: readonly string[], extraAvoid?: string): string {
+    const available = this.engine.getManifest() ? pool.filter(this.hasAction) : [...pool];
+    const effective = available.length > 0 ? available : pool;
+    if (effective.length === 0) return 'idle_breathe';
+    if (effective.length === 1) return effective[0];
+
+    const validSet = new Set(effective);
     let bag = this.poolBags.get(key);
+    if (bag) {
+      bag = bag.filter((id) => validSet.has(id));
+      this.poolBags.set(key, bag);
+    }
+
     if (!bag || bag.length === 0) {
-      const avoid = this.lastPoolPick.get(key) ?? this.currentWorkActionId ?? undefined;
-      bag = [...pool];
+      const avoid = extraAvoid ?? this.lastPoolPick.get(key) ?? this.currentWorkActionId ?? undefined;
+      bag = [...effective];
       for (let i = bag.length - 1; i > 0; i -= 1) {
         const j = Math.floor(Math.random() * (i + 1));
         [bag[i], bag[j]] = [bag[j], bag[i]];
@@ -1482,6 +1602,7 @@ export class PetDirector {
       }
       this.poolBags.set(key, bag);
     }
+
     const chosen = bag.shift()!;
     this.lastPoolPick.set(key, chosen);
     return chosen;
@@ -1506,13 +1627,73 @@ export class PetDirector {
   }
 
   private async playOnce(actionId: string, bubble?: string, bubbleMs = 3000): Promise<void> {
+    this.clearAmbientHoldTimer();
+    this.clearAfkRotateTimer();
+    const seq = ++this.ambientSeq;
     this.busyState = 'ambient';
+    this.activeAmbientContext = null;
     if (bubble) this.cb.onBubble(bubble, bubbleMs);
-    await this.engine.play(actionId, {
+    const ok = await this.engine.play(actionId, {
       mode: 'once',
       flipped: false,
-      onComplete: () => this.returnToIdleOrWork(),
+      onComplete: () => {
+        if (seq === this.ambientSeq && this.busyState === 'ambient') {
+          this.returnToIdleOrWork();
+        }
+      },
     });
+    if (seq !== this.ambientSeq || this.busyState !== 'ambient') return;
+    if (!ok) {
+      this.returnToIdleOrWork();
+      return;
+    }
+    this.reportStatus();
+  }
+
+  private async playAmbientAction(actionId: string, ctx: AmbientContext, holdMs: number): Promise<void> {
+    this.clearAmbientHoldTimer();
+    this.clearContextDwellTimer();
+    const seq = ++this.ambientSeq;
+    this.busyState = 'ambient';
+    this.activeAmbientContext = ctx;
+
+    if (holdMs > 0 && this.supportsSmoothHold(actionId)) {
+      const ok = await this.engine.play(actionId, {
+        mode: 'hold',
+        flipped: false,
+      });
+      if (seq !== this.ambientSeq || this.busyState !== 'ambient') return;
+      if (!ok) {
+        this.returnToIdleOrWork();
+        return;
+      }
+      this.reportStatus();
+      this.ambientHoldTimer = window.setTimeout(() => {
+        this.ambientHoldTimer = null;
+        if (seq !== this.ambientSeq || this.busyState !== 'ambient') return;
+        this.engine.releaseHold(() => {
+          if (seq === this.ambientSeq && this.busyState === 'ambient') {
+            this.returnToIdleOrWork();
+          }
+        });
+      }, holdMs);
+      return;
+    }
+
+    const ok = await this.engine.play(actionId, {
+      mode: 'once',
+      flipped: false,
+      onComplete: () => {
+        if (seq === this.ambientSeq && this.busyState === 'ambient') {
+          this.returnToIdleOrWork();
+        }
+      },
+    });
+    if (seq !== this.ambientSeq || this.busyState !== 'ambient') return;
+    if (!ok) {
+      this.returnToIdleOrWork();
+      return;
+    }
     this.reportStatus();
   }
 
@@ -1653,13 +1834,25 @@ export class PetDirector {
 
   private returnToIdleOrWork(): void {
     if (this.edgeDock !== 'none') return;
-    if (!this.paused && this.hasLiveWork()) {
+    if (!this.paused && !this.dndHidden && this.hasLiveWork()) {
       this.busyState = 'idle';
+      this.activeAmbientContext = null;
       this.currentWorkActionId = null;
-      this.syncLiveWorkAnimation();
+      if (this.chatPhase !== 'idle') {
+        this.busyState = 'ai_working';
+        this.startWorkAction(this.chatPhase);
+      } else {
+        this.syncLiveWorkAnimation();
+      }
+      return;
+    }
+    if (!this.paused && !this.dndHidden && !this.pomoFocusActive && (this.isAfkSleeping || this.latestSystemSense?.isAfk)) {
+      this.isAfkSleeping = true;
+      this.enterAfkIdlePose(false);
       return;
     }
     this.busyState = 'idle';
+    this.activeAmbientContext = null;
     this.currentWorkActionId = null;
     this.currentWorkActivity = null;
     void this.engine.play('idle_breathe', { mode: 'loop', flipped: false });
@@ -1667,59 +1860,267 @@ export class PetDirector {
     this.scheduleNextAmbient();
   }
 
+  private resumeAutonomousBehavior(): void {
+    if (this.edgeDock !== 'none') return;
+    if (this.hasLiveWork()) {
+      if (this.chatPhase !== 'idle') {
+        this.busyState = 'ai_working';
+        this.startWorkAction(this.chatPhase);
+      } else {
+        this.syncLiveWorkAnimation();
+      }
+      return;
+    }
+    if (!this.pomoFocusActive && (this.isAfkSleeping || this.latestSystemSense?.isAfk)) {
+      this.isAfkSleeping = true;
+      this.enterAfkIdlePose(false);
+      return;
+    }
+    if (this.busyState === 'idle') {
+      this.scheduleNextAmbient();
+    }
+  }
+
+  private clearAfkStateOnInteraction(): void {
+    this.isAfkSleeping = false;
+    this.clearAfkRotateTimer();
+    if (this.latestSystemSense?.isAfk) {
+      this.latestSystemSense = { ...this.latestSystemSense, isAfk: false, idleSeconds: 0 };
+    }
+  }
+
+  private getCurrentAmbientContext(): AmbientContext {
+    return resolveAmbientContext({
+      systemSense: this.latestSystemSense,
+      pomodoro: this.latestPomodoro,
+      isAfkSleeping: this.isAfkSleeping,
+    });
+  }
+
+  private enterAfkIdlePose(showBubble: boolean, bubbleText?: string): void {
+    this.stopMotion();
+    this.isAfkSleeping = true;
+    this.busyState = 'ambient';
+    this.activeAmbientContext = 'afk_sleep';
+    const seq = ++this.ambientSeq;
+
+    const actionId = this.pickPool('afk_hold', AFK_HOLD_POOL, this.lastPlayedAmbientId ?? undefined);
+    this.lastPlayedAmbientId = actionId;
+    if (showBubble && bubbleText) {
+      this.cb.onBubble(bubbleText, 3500);
+    }
+
+    void this.engine
+      .play(actionId, { mode: 'hold', flipped: false })
+      .then((ok) => {
+        if (seq !== this.ambientSeq || this.busyState !== 'ambient' || !this.isAfkSleeping) return;
+        if (!ok) {
+          this.isAfkSleeping = false;
+          this.returnToIdleOrWork();
+          return;
+        }
+        this.reportStatus();
+        this.scheduleNextAfkRotate(seq);
+      });
+  }
+
+  private scheduleNextAfkRotate(seq: number): void {
+    this.clearAfkRotateTimer();
+    if (this.paused || this.dndHidden || this.edgeDock !== 'none' || !this.isAfkSleeping || this.hasLiveWork()) return;
+
+    const timing = getAmbientTiming('afk_sleep');
+    const delayMs = timing.minDelayMs + Math.random() * (timing.maxDelayMs - timing.minDelayMs);
+    this.afkRotateTimer = window.setTimeout(() => {
+      this.afkRotateTimer = null;
+      if (
+        this.paused ||
+        this.dndHidden ||
+        this.edgeDock !== 'none' ||
+        !this.isAfkSleeping ||
+        this.hasLiveWork() ||
+        this.pomoFocusActive ||
+        seq !== this.ambientSeq ||
+        this.busyState !== 'ambient'
+      ) {
+        return;
+      }
+
+      // Alternate between subtle sleepy/bored one-shot interludes and switching restful nap poses
+      if (Math.random() < 0.55) {
+        this.playAfkInterlude();
+      } else {
+        this.enterAfkIdlePose(false);
+      }
+    }, delayMs);
+  }
+
+  private playAfkInterlude(): void {
+    const seq = ++this.ambientSeq;
+    this.busyState = 'ambient';
+    this.activeAmbientContext = 'afk_sleep';
+    const actionId = this.pickPool('afk_interlude', AFK_INTERLUDE_POOL, this.lastPlayedAmbientId ?? undefined);
+    this.lastPlayedAmbientId = actionId;
+
+    void this.engine
+      .play(actionId, {
+        mode: 'once',
+        flipped: false,
+        onComplete: () => {
+          if (seq !== this.ambientSeq || this.busyState !== 'ambient') return;
+          if (!this.paused && !this.dndHidden && !this.hasLiveWork() && !this.pomoFocusActive && this.isAfkSleeping) {
+            this.enterAfkIdlePose(false);
+          } else {
+            this.returnToIdleOrWork();
+          }
+        },
+      })
+      .then((ok) => {
+        if (seq !== this.ambientSeq || this.busyState !== 'ambient') return;
+        if (!ok) {
+          this.enterAfkIdlePose(false);
+          return;
+        }
+        this.reportStatus();
+      });
+  }
+
+  private onAmbientContextChanged(nextContext: AmbientContext): void {
+    const canReactSoon = Date.now() - this.lastContextReactAt >= CONTEXT_REACT_COOLDOWN_MS;
+    if (
+      canReactSoon &&
+      (isWorkAmbientContext(nextContext) ||
+        nextContext === 'desktop' ||
+        nextContext === 'light_idle' ||
+        nextContext === 'pomo_break')
+    ) {
+      this.scheduleContextDwell(nextContext, false);
+      return;
+    }
+    this.scheduleNextAmbient();
+  }
+
+  private scheduleContextDwell(targetContext: AmbientContext, releaseExistingHold: boolean): void {
+    this.clearContextDwellTimer();
+    const dwellMs = releaseExistingHold ? 2_400 : 2_800 + Math.random() * 1_200;
+    this.contextDwellTimer = window.setTimeout(() => {
+      this.contextDwellTimer = null;
+      if (this.paused || this.dndHidden || this.edgeDock !== 'none' || this.hasLiveWork() || this.isAfkSleeping) {
+        return;
+      }
+      if (this.getCurrentAmbientContext() !== targetContext) {
+        return;
+      }
+
+      if (releaseExistingHold) {
+        if (
+          this.busyState === 'ambient' &&
+          this.ambientHoldTimer !== null &&
+          this.activeAmbientContext !== targetContext
+        ) {
+          this.clearAmbientHoldTimer();
+          const seq = this.ambientSeq;
+          this.engine.releaseHold(() => {
+            if (seq === this.ambientSeq && this.busyState === 'ambient') {
+              this.returnToIdleOrWork();
+            }
+          });
+        }
+        return;
+      }
+
+      if (this.busyState !== 'idle') return;
+      this.lastContextReactAt = Date.now();
+      if (this.ambientTimer !== null) {
+        window.clearTimeout(this.ambientTimer);
+        this.ambientTimer = null;
+      }
+      this.runAmbientForContext(targetContext, false);
+    }, dwellMs);
+  }
+
   private scheduleNextAmbient(): void {
     if (this.ambientTimer !== null) {
       window.clearTimeout(this.ambientTimer);
       this.ambientTimer = null;
     }
-    if (this.paused || this.dndHidden || this.edgeDock !== 'none' || this.hasLiveWork() || this.isAfkSleeping) return;
+    if (this.paused || this.dndHidden || this.edgeDock !== 'none' || this.hasLiveWork()) return;
 
-    const delayMs = this.pomoFocusActive ? 55000 + Math.random() * 35000 : 24000 + Math.random() * 28000;
+    const ctx = this.getCurrentAmbientContext();
+    if (ctx === 'afk_sleep') {
+      if (this.busyState === 'idle') this.enterAfkIdlePose(false);
+      return;
+    }
+
+    const timing = getAmbientTiming(ctx);
+    const delayMs = timing.minDelayMs + Math.random() * (timing.maxDelayMs - timing.minDelayMs);
     this.ambientTimer = window.setTimeout(() => {
       this.ambientTimer = null;
-      if (this.paused || this.dndHidden || this.busyState !== 'idle' || this.edgeDock !== 'none' || this.hasLiveWork() || this.isAfkSleeping) return;
-
-      if (!this.pomoFocusActive && Math.random() < 0.32 && this.geometry) {
-        this.startPatrol();
+      if (
+        this.paused ||
+        this.dndHidden ||
+        this.busyState !== 'idle' ||
+        this.edgeDock !== 'none' ||
+        this.hasLiveWork()
+      ) {
         return;
       }
 
-      if (this.pomoFocusActive) {
-        // Quiet focused companion show during Pomodoro
-        void this.playOnce(this.pickPool('pomo_ambient', EVENT_ACTION_POOLS.pomo_ambient));
+      const liveCtx = this.getCurrentAmbientContext();
+      if (liveCtx === 'afk_sleep') {
+        this.enterAfkIdlePose(false);
         return;
       }
 
-      const next = this.pickWeightedAmbient();
-      if (next) {
-        this.recentAmbientIds.push(next.id);
-        if (this.recentAmbientIds.length > 14) this.recentAmbientIds.shift();
-        void this.playOnce(next.id);
-      } else {
-        this.scheduleNextAmbient();
-      }
+      this.runAmbientForContext(liveCtx, true);
     }, delayMs);
   }
 
-  private pickWeightedAmbient(): ActionDef | null {
-    const manifest = this.engine.getManifest();
-    if (!manifest) return null;
-    const curSeason = getSeasonForMonth(new Date().getMonth() + 1);
-    const pool = manifest.actions.filter(
-      (a) =>
-        a.weight > 0 &&
-        !this.recentAmbientIds.includes(a.id) &&
-        (!a.season || a.season === curSeason),
-    );
-    if (!pool.length) return null;
-    const weightOf = (a: ActionDef) => (a.season === curSeason ? a.weight * 2.4 : a.weight);
-    const total = pool.reduce((sum, a) => sum + weightOf(a), 0);
-    let r = Math.random() * total;
-    for (const item of pool) {
-      r -= weightOf(item);
-      if (r <= 0) return item;
+  private runAmbientForContext(ctx: AmbientContext, allowPatrol: boolean): void {
+    const timing = getAmbientTiming(ctx);
+    if (allowPatrol && timing.patrolChance > 0 && Math.random() < timing.patrolChance && this.geometry) {
+      this.startPatrol();
+      return;
     }
-    return pool[pool.length - 1];
+
+    const pool = buildAmbientPool(ctx, {
+      now: new Date(),
+      userBirthday: this.calendarUserBirthday,
+      systemSense: this.latestSystemSense,
+      hub: this.latestHub,
+      hasAction: this.hasAction,
+    });
+
+    const nextId = this.pickPool(`ambient:${ctx}`, pool, this.lastPlayedAmbientId ?? undefined);
+    this.lastPlayedAmbientId = nextId;
+
+    let holdMs = 0;
+    if (timing.holdSmoothMs && this.supportsSmoothHold(nextId)) {
+      const [minHold, maxHold] = timing.holdSmoothMs;
+      holdMs = minHold + Math.random() * (maxHold - minHold);
+    }
+
+    void this.playAmbientAction(nextId, ctx, holdMs);
+  }
+
+  private clearAmbientHoldTimer(): void {
+    if (this.ambientHoldTimer !== null) {
+      window.clearTimeout(this.ambientHoldTimer);
+      this.ambientHoldTimer = null;
+    }
+  }
+
+  private clearContextDwellTimer(): void {
+    if (this.contextDwellTimer !== null) {
+      window.clearTimeout(this.contextDwellTimer);
+      this.contextDwellTimer = null;
+    }
+  }
+
+  private clearAfkRotateTimer(): void {
+    if (this.afkRotateTimer !== null) {
+      window.clearTimeout(this.afkRotateTimer);
+      this.afkRotateTimer = null;
+    }
   }
 
   private stopMotion(): void {
@@ -1728,6 +2129,9 @@ export class PetDirector {
       this.fallRaf = 0;
     }
     this.patrolSeq += 1;
+    this.ambientSeq += 1;
+    this.workPlaySeq += 1;
+    this.activeAmbientContext = null;
     if (this.patrolRaf) {
       cancelAnimationFrame(this.patrolRaf);
       this.patrolRaf = 0;
@@ -1752,6 +2156,9 @@ export class PetDirector {
       window.clearTimeout(this.ambientTimer);
       this.ambientTimer = null;
     }
+    this.clearAmbientHoldTimer();
+    this.clearContextDwellTimer();
+    this.clearAfkRotateTimer();
     this.clearWorkRotateTimer();
   }
 

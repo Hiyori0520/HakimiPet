@@ -19,7 +19,7 @@ public sealed class SystemSenseSnapshot
     public string? ForegroundApp { get; set; }
 
     [JsonPropertyName("foregroundCategory")]
-    public string ForegroundCategory { get; set; } = "other"; // "ide" | "game" | "media" | "other"
+    public string ForegroundCategory { get; set; } = "desktop"; // "desktop" | "ide" | "office" | "design" | "browser" | "chat" | "media" | "game" | "other"
 
     [JsonPropertyName("idleSeconds")]
     public int IdleSeconds { get; set; }
@@ -69,6 +69,118 @@ public sealed class SystemSenseService : IDisposable
         "System",
     };
 
+    private static readonly HashSet<string> DesktopShellClasses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Progman",
+        "WorkerW",
+        "Shell_TrayWnd",
+        "Shell_SecondaryTrayWnd",
+        "NotifyIconOverflowWindow",
+    };
+
+    private static readonly HashSet<string> OfficeProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "WINWORD",
+        "EXCEL",
+        "POWERPNT",
+        "wps",
+        "wpp",
+        "et",
+        "wpsoffice",
+        "Notion",
+        "Obsidian",
+        "Typora",
+        "ONENOTE",
+        "Logseq",
+        "Yuque",
+        "Acrobat",
+        "AcroRd32",
+        "FoxitPDFReader",
+        "FoxitReader",
+        "SumatraPDF",
+        "CAJViewer",
+        "XMind",
+        "MindMaster",
+        "soffice",
+        "soffice.bin",
+        "notepad",
+        "notepad++",
+        "Anki",
+        "Zotero",
+        "calibre",
+    };
+
+    private static readonly HashSet<string> DesignProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Photoshop",
+        "Illustrator",
+        "AfterFX",
+        "Adobe Premiere Pro",
+        "InDesign",
+        "Lightroom",
+        "Figma",
+        "blender",
+        "Resolve",
+        "JianyingPro",
+        "CapCut",
+        "CLIPStudioPaint",
+        "sai",
+        "sai2",
+        "Aseprite",
+        "krita",
+        "gimp-2.10",
+        "inkscape",
+        "Cinema 4D",
+        "maya",
+        "3dsmax",
+        "Unity",
+        "UnrealEditor",
+        "Godot",
+        "acad",
+        "SketchUp",
+        "Substance 3D Painter",
+        "Audacity",
+        "FL64",
+    };
+
+    private static readonly HashSet<string> BrowserProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "chrome",
+        "msedge",
+        "firefox",
+        "brave",
+        "arc",
+        "opera",
+        "vivaldi",
+        "360chrome",
+        "360se",
+        "QQBrowser",
+        "quark",
+        "Waterfox",
+        "zen",
+    };
+
+    private static readonly HashSet<string> ChatProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "WeChat",
+        "Weixin",
+        "QQ",
+        "QQNT",
+        "TIM",
+        "Telegram",
+        "Discord",
+        "Feishu",
+        "Lark",
+        "DingTalk",
+        "Slack",
+        "ms-teams",
+        "Teams",
+        "Zoom",
+        "wemeetapp",
+        "WXWork",
+        "Element",
+    };
+
     private static readonly HashSet<string> MediaProcesses = new(StringComparer.OrdinalIgnoreCase)
     {
         "PotPlayerMini64",
@@ -79,6 +191,18 @@ public sealed class SystemSenseService : IDisposable
         "QQMusic",
         "Spotify",
         "Bilibili",
+        "AppleMusic",
+        "foobar2000",
+        "KuGou",
+        "kwmusic",
+        "QyClient",
+        "YoukuMediaCenter",
+        "Music.UI",
+        "Video.UI",
+        "iTunes",
+        "listen1",
+        "YesPlayMusic",
+        "lx-music-desktop",
     };
 
     private readonly PetSettings _settings;
@@ -97,7 +221,9 @@ public sealed class SystemSenseService : IDisposable
     private DateTimeOffset _activeStreakStart = DateTimeOffset.UtcNow;
     private DateTimeOffset _lastSedentaryAlert = DateTimeOffset.MinValue;
     private DateTimeOffset _lastHydrationAlert = DateTimeOffset.MinValue;
-    private string _lastCategory = "other";
+    private string _lastCategory = "desktop";
+    private string? _lastNonSelfApp = "桌面";
+    private string _lastNonSelfCategory = "desktop";
     private DateTimeOffset _lastCategoryAlert = DateTimeOffset.MinValue;
 
     public event Action<SystemSenseSnapshot, List<SystemSenseEvent>>? Updated;
@@ -207,24 +333,62 @@ public sealed class SystemSenseService : IDisposable
         // 1. Foreground window & process name
         var fgHwnd = Win32.GetForegroundWindow();
         var selfHwnd = _selfHwndProvider();
-        string? fgProc = null;
+        string? rawFgProc = null;
         if (fgHwnd != IntPtr.Zero && fgHwnd != selfHwnd)
         {
             Win32.GetWindowThreadProcessId(fgHwnd, out var pid);
-            fgProc = ResolveProcessName(pid);
+            rawFgProc = ResolveProcessName(pid);
         }
 
         var ideSet = ParseNameList(_settings.IdeApps);
         var gameSet = ParseNameList(_settings.GameApps);
         var dndSet = ParseNameList(_settings.DndApps);
 
-        var category = "other";
-        if (!string.IsNullOrEmpty(fgProc))
+        var isSelfFocused = fgHwnd == selfHwnd ||
+                            string.Equals(rawFgProc, "HakimiPet", StringComparison.OrdinalIgnoreCase);
+
+        string? displayFgApp;
+        string category;
+        if (isSelfFocused)
         {
-            if (ideSet.Contains(fgProc)) category = "ide";
-            else if (gameSet.Contains(fgProc)) category = "game";
-            else if (MediaProcesses.Contains(fgProc)) category = "media";
+            // Keep the last real desktop/work context while user interacts with HakimiPet or its panel
+            displayFgApp = _lastNonSelfApp;
+            category = _lastNonSelfCategory;
         }
+        else if (fgHwnd == IntPtr.Zero)
+        {
+            displayFgApp = "桌面";
+            category = "desktop";
+        }
+        else if (string.Equals(rawFgProc, "explorer", StringComparison.OrdinalIgnoreCase) &&
+                 DesktopShellClasses.Contains(Win32.GetWindowClassName(fgHwnd)))
+        {
+            displayFgApp = "桌面";
+            category = "desktop";
+        }
+        else
+        {
+            displayFgApp = rawFgProc;
+            category = "other";
+            if (!string.IsNullOrEmpty(rawFgProc))
+            {
+                if (ideSet.Contains(rawFgProc)) category = "ide";
+                else if (gameSet.Contains(rawFgProc)) category = "game";
+                else if (DesignProcesses.Contains(rawFgProc)) category = "design";
+                else if (OfficeProcesses.Contains(rawFgProc)) category = "office";
+                else if (MediaProcesses.Contains(rawFgProc)) category = "media";
+                else if (ChatProcesses.Contains(rawFgProc)) category = "chat";
+                else if (BrowserProcesses.Contains(rawFgProc)) category = "browser";
+            }
+        }
+
+        if (!isSelfFocused)
+        {
+            _lastNonSelfApp = displayFgApp;
+            _lastNonSelfCategory = category;
+        }
+
+        var fgProc = rawFgProc;
 
         // 2. Full-screen / Blacklist DND detection
         var dnd = false;
@@ -364,7 +528,7 @@ public sealed class SystemSenseService : IDisposable
                 Enabled = true,
                 FullscreenDnd = dnd,
                 DndReason = dndReason,
-                ForegroundApp = _settings.AppSenseEnabled ? fgProc : null,
+                ForegroundApp = _settings.AppSenseEnabled ? displayFgApp : null,
                 ForegroundCategory = _settings.AppSenseEnabled ? category : "other",
                 IdleSeconds = idleSec,
                 IsAfk = isAfk,
