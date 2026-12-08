@@ -1144,22 +1144,31 @@ export const StatusHud: React.FC<StatusHudProps> = ({
                   <div className="bento-group-title">控制中心快捷直达 (Alt+Space)</div>
                   <div className="bento-quick-grid">
                     <button type="button" className="bento-quick-btn" onClick={() => onOpenPanel('chat')}>
-                      💬 AI 流式对话
+                      💬 AI 对话
+                    </button>
+                    <button type="button" className="bento-quick-btn" onClick={() => onOpenPanel('appearance')}>
+                      🎨 外观与行为
+                    </button>
+                    <button type="button" className="bento-quick-btn" onClick={() => onOpenPanel('persona')}>
+                      🎭 性格人设
                     </button>
                     <button type="button" className="bento-quick-btn" onClick={() => onOpenPanel('focus')}>
-                      🍅 番茄钟与感知
+                      🍅 专注与感知
                     </button>
                     <button type="button" className="bento-quick-btn" onClick={() => onOpenPanel('gallery')}>
                       🎬 151 动作图鉴
                     </button>
                     <button type="button" className="bento-quick-btn" onClick={() => onOpenPanel('calendar')}>
-                      🏮 农历节日作息
+                      🏮 节日与作息
                     </button>
                     <button type="button" className="bento-quick-btn" onClick={() => onOpenPanel('monitors')}>
-                      ⚡ 多引擎与 Hook
+                      ⚡ 多引擎 & Hook
                     </button>
-                    <button type="button" className="bento-quick-btn" onClick={() => onOpenPanel('settings')}>
-                      ⚙ 设置与关于
+                    <button type="button" className="bento-quick-btn" onClick={() => onOpenPanel('ai')}>
+                      🤖 AI 接口
+                    </button>
+                    <button type="button" className="bento-quick-btn span-2" onClick={() => onOpenPanel('about')}>
+                      ℹ 关于与更新
                     </button>
                   </div>
                 </div>

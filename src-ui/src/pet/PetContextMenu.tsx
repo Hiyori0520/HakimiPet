@@ -536,7 +536,7 @@ export const PetContextMenu: React.FC<PetContextMenuProps> = ({
               type="button"
               className="ctx-update-banner"
               onClick={() => {
-                onOpenPanel('settings');
+                onOpenPanel('about');
                 onClose();
               }}
               title={`点击前往控制中心升级至 v${updateAvailable.latestVersion}`}
@@ -816,11 +816,11 @@ export const PetContextMenu: React.FC<PetContextMenuProps> = ({
                 type="button"
                 className="ctx-mini-chip span-2 ctx-edit-persona-link"
                 onClick={() => {
-                  onOpenPanel('settings');
+                  onOpenPanel('persona');
                   onClose();
                 }}
               >
-                ✏ 去设置页编辑自定义人设与专属吐槽词库
+                ✏ 去「性格人设」页编辑自定义人设与专属吐槽词库
               </button>
             </div>
           )}
@@ -880,16 +880,16 @@ export const PetContextMenu: React.FC<PetContextMenuProps> = ({
             type="button"
             className="ctx-foot-btn"
             onClick={() => {
-              onOpenPanel('settings');
+              onOpenPanel(updateAvailable?.hasUpdate ? 'about' : 'appearance');
               onClose();
             }}
             title={
               updateAvailable?.hasUpdate && updateAvailable.latestVersion
                 ? `发现新版本 v${updateAvailable.latestVersion} · 点击前往更新`
-                : '更多设置与 AI 接口'
+                : '外观与行为设置'
             }
           >
-            ⚙ 设置
+            🎨 外观
             {updateAvailable?.hasUpdate && <span className="ctx-update-dot" aria-label="有可用更新" />}
           </button>
           <button

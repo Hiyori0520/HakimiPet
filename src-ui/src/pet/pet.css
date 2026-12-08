@@ -2065,7 +2065,8 @@ body,
 }
 
 .ctx-mini-chip.span-2,
-.bento-persona-btn.span-2 {
+.bento-persona-btn.span-2,
+.bento-quick-btn.span-2 {
   grid-column: span 2;
 }
 

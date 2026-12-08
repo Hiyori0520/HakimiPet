@@ -211,7 +211,7 @@ async function main() {
 个人配置与聊天记录自动保存在你的电脑 %LOCALAPPDATA%\\HakimiPet\\ 目录，不包含打包者的任何密钥或隐私数据。
 
 【内置自动更新与卸载】
-- 应用内自动检查更新：控制中心（Alt+Space）→「设置与关于」可一键检测新版并自动下载轻量增量更新包（无需重新下载完整包，自动完成 SHA-256 校验与热替换，保留全部 2x 图集与个人配置，异常自动回滚）。
+- 应用内自动检查更新：控制中心（Alt+Space）→「关于与更新」可一键检测新版并自动下载轻量增量更新包（无需重新下载完整包，自动完成 SHA-256 校验与热替换，保留全部 2x 图集与个人配置，异常自动回滚）。
 - UninstallHakimiPet.exe：一键卸载工具。自动停止桌宠与后台守护进程、移除开机自启/AGY 联动注册表项、清理桌面/开始菜单快捷方式，并可选保留或删除个人配置与 AI 密钥。
 
 【核心玩法】
@@ -269,7 +269,7 @@ async function main() {
     console.log(`- **\`${fullInfo.name}\`**（新用户首次下载 · 2x 超分完整免安装版）· SHA-256: \`${fullInfo.sha256}\``);
   }
   if (updateInfo) {
-    console.log(`- **\`${updateInfo.name}\`**（老用户设置面板一键轻量更新包，仅 ${updateInfo.mb} MB）· SHA-256: \`${updateInfo.sha256}\``);
+    console.log(`- **\`${updateInfo.name}\`**（老用户控制中心「关于与更新」一键轻量更新包，仅 ${updateInfo.mb} MB）· SHA-256: \`${updateInfo.sha256}\``);
   }
 }
 

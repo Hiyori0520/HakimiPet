@@ -12,11 +12,14 @@ import { postPanelMessage, subscribePanelMessages } from '../bridge/hostBridge';
 import { applyThemeToDocument } from '../theme/themes';
 import { moodStickerUrl, resolveMoodSticker } from '../utils/moodSticker';
 import { ChatTab } from './ChatTab';
+import { AppearanceTab } from './AppearanceTab';
+import { PersonaTab } from './PersonaTab';
 import { FocusTab } from './FocusTab';
 import { GalleryTab } from './GalleryTab';
 import { CalendarTab } from './CalendarTab';
 import { MonitorsTab } from './MonitorsTab';
-import { SettingsTab } from './SettingsTab';
+import { AiConfigTab } from './AiConfigTab';
+import { AboutTab } from './AboutTab';
 import './panel.css';
 
 const DEFAULT_SETTINGS: PanelSettingsDto = {
@@ -107,12 +110,23 @@ const DEFAULT_CHAT_STORE: ChatStoreData = {
 
 const NAV_ITEMS: Array<{ id: PanelTabId; icon: string; label: string }> = [
   { id: 'chat', icon: '💬', label: 'AI 对话' },
+  { id: 'appearance', icon: '🎨', label: '外观与行为' },
+  { id: 'persona', icon: '🎭', label: '性格人设' },
   { id: 'focus', icon: '🍅', label: '专注与感知' },
   { id: 'gallery', icon: '🎬', label: '151 动作图鉴' },
   { id: 'calendar', icon: '🏮', label: '节日与作息' },
   { id: 'monitors', icon: '⚡', label: '多引擎 & Hook' },
-  { id: 'settings', icon: '⚙', label: '设置与关于' },
+  { id: 'ai', icon: '🤖', label: 'AI 接口' },
+  { id: 'about', icon: 'ℹ', label: '关于与更新' },
 ];
+
+const VALID_TABS = new Set<PanelTabId>(NAV_ITEMS.map((item) => item.id));
+
+function normalizePanelTab(raw?: string): PanelTabId {
+  if (!raw) return 'chat';
+  if (raw === 'settings') return 'appearance';
+  return VALID_TABS.has(raw as PanelTabId) ? (raw as PanelTabId) : 'chat';
+}
 
 export const PanelApp: React.FC = () => {
   const [tab, setTab] = useState<PanelTabId>('chat');
@@ -143,7 +157,7 @@ export const PanelApp: React.FC = () => {
     const unsub = subscribePanelMessages((msg) => {
       switch (msg.type) {
         case 'panelInit':
-          setTab(msg.tab || 'chat');
+          setTab(normalizePanelTab(msg.tab));
           setSettings((prev) => ({ ...DEFAULT_SETTINGS, ...prev, ...msg.settings }));
           if (msg.monitor) setMonitor(msg.monitor);
           if (msg.chatStore) setChatStore(msg.chatStore);
@@ -152,7 +166,7 @@ export const PanelApp: React.FC = () => {
           if (msg.updateState) setUpdateState(msg.updateState);
           break;
         case 'panelSelectTab':
-          setTab(msg.tab);
+          setTab(normalizePanelTab(msg.tab));
           break;
         case 'panelSettings':
           setSettings((prev) => ({ ...prev, ...msg.settings }));
@@ -271,7 +285,7 @@ export const PanelApp: React.FC = () => {
               {item.id === 'focus' && pomodoro.running && (
                 <span className="nav-badge">{Math.ceil(pomodoro.remainingSeconds / 60)}m</span>
               )}
-              {item.id === 'settings' && updateState?.hasUpdate && (
+              {item.id === 'about' && updateState?.hasUpdate && (
                 <span
                   className="nav-badge nav-badge-update"
                   title={`发现新版本 v${updateState.latestVersion ?? ''}`}
@@ -329,7 +343,24 @@ export const PanelApp: React.FC = () => {
             onSend={handleSendChat}
             onCancel={() => postPanelMessage({ type: 'chatCancel' })}
             onClear={() => postPanelMessage({ type: 'chatClear' })}
-            onOpenSettings={() => setTab('settings')}
+            onOpenAiConfig={() => setTab('ai')}
+          />
+        )}
+
+        {tab === 'appearance' && (
+          <AppearanceTab
+            settings={settings}
+            onUpdateSettings={handleUpdateSettings}
+            onSetEdgeDock={(side) => postPanelMessage({ type: 'setEdgeDock', side })}
+            onResetPosition={() => postPanelMessage({ type: 'resetPosition' })}
+          />
+        )}
+
+        {tab === 'persona' && (
+          <PersonaTab
+            settings={settings}
+            onUpdateSettings={handleUpdateSettings}
+            onTriggerChatter={(mode) => postPanelMessage({ type: 'triggerChatter', mode })}
           />
         )}
 
@@ -379,19 +410,23 @@ export const PanelApp: React.FC = () => {
           />
         )}
 
-        {tab === 'settings' && (
-          <SettingsTab
+        {tab === 'ai' && (
+          <AiConfigTab
             settings={settings}
             aiTestStatus={aiTestStatus}
-            updateState={updateState}
             onUpdateSettings={handleUpdateSettings}
             onTestAiConnection={() => {
               setAiTestStatus({ testing: true });
               postPanelMessage({ type: 'testAiConnection' });
             }}
-            onTriggerChatter={(mode) => postPanelMessage({ type: 'triggerChatter', mode })}
-            onSetEdgeDock={(side) => postPanelMessage({ type: 'setEdgeDock', side })}
-            onResetPosition={() => postPanelMessage({ type: 'resetPosition' })}
+          />
+        )}
+
+        {tab === 'about' && (
+          <AboutTab
+            settings={settings}
+            updateState={updateState}
+            onUpdateSettings={handleUpdateSettings}
             onCheckForUpdates={() => postPanelMessage({ type: 'checkForUpdates' })}
             onStartUpdate={() => postPanelMessage({ type: 'startUpdate' })}
             onCancelUpdate={() => postPanelMessage({ type: 'cancelUpdate' })}

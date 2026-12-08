@@ -21,7 +21,7 @@
 
 ---
 
-> 💡 **普通用户免安装下载**：无需配置 Node.js 或 .NET 环境，首次使用前往 **[GitHub Releases](https://github.com/Hiyori0520/HakimiPet/releases/latest)** 下载完整便携包（`HakimiPet-v*-win-x64.zip`），解压到任意文件夹后双击 **`HakimiPet.exe`** 即可运行；后续新版本只需在控制中心「设置与关于」内点击一键更新，软件自动优先下载轻量增量包（约 80 MB，不重复下载 1.25 GB 图集）并热替换重启！
+> 💡 **普通用户免安装下载**：无需配置 Node.js 或 .NET 环境，首次使用前往 **[GitHub Releases](https://github.com/Hiyori0520/HakimiPet/releases/latest)** 下载完整便携包（`HakimiPet-v*-win-x64.zip`），解压到任意文件夹后双击 **`HakimiPet.exe`** 即可运行；后续新版本只需在控制中心「关于与更新」内点击一键更新，软件自动优先下载轻量增量包（约 80 MB，不重复下载 1.25 GB 图集）并热替换重启！
 
 ## 📖 项目简介
 

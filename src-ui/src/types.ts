@@ -104,7 +104,16 @@ export type ChatterSceneId =
   | 'late_night'
   | 'daily_idle';
 
-export type PanelTabId = 'chat' | 'focus' | 'gallery' | 'calendar' | 'monitors' | 'settings';
+export type PanelTabId =
+  | 'chat'
+  | 'appearance'
+  | 'persona'
+  | 'focus'
+  | 'gallery'
+  | 'calendar'
+  | 'monitors'
+  | 'ai'
+  | 'about';
 
 export type AiProviderId = 'openai' | 'gemini' | 'ollama';
 

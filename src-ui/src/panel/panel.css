@@ -73,7 +73,7 @@ body,
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  padding: 16px 12px;
+  padding: 14px 12px;
   background: var(--panel-sidebar-bg);
   border-right: 1px solid var(--hud-border);
 }
@@ -82,9 +82,10 @@ body,
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 6px 14px;
+  padding: 2px 6px 12px;
   border-bottom: 1px solid var(--hud-border-subtle);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
 .brand-logo {
@@ -109,8 +110,22 @@ body,
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-soft) transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: var(--accent-soft);
+  border-radius: 999px;
 }
 
 .nav-item {
@@ -118,7 +133,7 @@ body,
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 9px 11px;
+  padding: 7px 10px;
   border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
@@ -127,6 +142,7 @@ body,
   font-size: 13px;
   cursor: pointer;
   text-align: left;
+  flex-shrink: 0;
   transition: all 0.16s ease;
 }
 
@@ -170,11 +186,12 @@ body,
 }
 
 .sidebar-quick {
-  padding-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid var(--hud-border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .sidebar-quick-title {
@@ -184,7 +201,7 @@ body,
 }
 
 .sidebar-quick-btn {
-  padding: 7px 10px;
+  padding: 6px 10px;
   border-radius: 9px;
   border: 1px solid var(--hud-border-subtle);
   background: var(--panel-subtle-bg);
@@ -442,7 +459,7 @@ input[type='range'] {
   width: auto;
 }
 
-/* Theme Preset Picker in SettingsTab */
+/* Theme Preset Picker in AppearanceTab */
 .theme-preset-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

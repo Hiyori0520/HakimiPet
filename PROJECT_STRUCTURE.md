@@ -160,13 +160,16 @@ HakimiPet/
 
 | 文件 | 作用说明 |
 | --- | --- |
-| `src-ui/src/panel/PanelApp.tsx` | 控制中心主框架：左侧导航栏、快捷联动按钮及 6 个功能标签页路由与状态管理。 |
+| `src-ui/src/panel/PanelApp.tsx` | 控制中心主框架：左侧导航栏、快捷联动按钮及 9 个功能标签页路由与状态管理。 |
 | `src-ui/src/panel/ChatTab.tsx` | AI 流式对话页：支持多轮对话、思考过程（Reasoning）折叠展示、流式中断、清空记录、今日调用统计与自动联动桌宠动画。 |
+| `src-ui/src/panel/AppearanceTab.tsx` | 外观与行为页：全局 8 套主题与自定义主色拾取器、角色缩放、重力吸附、HUD、全局热键、全屏免打扰、开机自启、「跟随 Antigravity 自动启停」与贴边/归位快捷操作。 |
+| `src-ui/src/panel/PersonaTab.tsx` | 性格人设页：4 套内置人格预设 + 可视化自定义人设编辑器（名称/短名/口癖/System Prompt/自定义吐槽词库/一键灵感模板）与即时试说。 |
 | `src-ui/src/panel/FocusTab.tsx` | 专注番茄钟与系统感知页：环形番茄钟控制、今日专注统计、全屏免打扰/IDE/游戏/离开沉眠/久坐喝水阈值配置、场景随机说话与趣味吐槽控制卡（实时显示识别场景、频率、吐槽模式、可选 AI 现场吐槽与多场景试播）及事件一键试演。 |
 | `src-ui/src/panel/GalleryTab.tsx` | 151 组动作图鉴页：支持按分类与关键词检索（含 100 套 2x 雪碧图与 51 套 Live2D 立绘），点击即可让桌宠现场表演并实时预览。 |
 | `src-ui/src/panel/CalendarTab.tsx` | 农历节日与日常作息页：展示今日公农历/节气/即将到来的节日倒计时、自定义生日与早午晚餐/熬夜提醒时段，支持一键试播节日表演。 |
 | `src-ui/src/panel/MonitorsTab.tsx` | 多引擎监控 & Hook 调试页：展示本机 5 大 AI 引擎实时状态与详细配额桶、支持引擎锁定/强制刷新/一键复制 Claude Code Hook 配置及发送测试 Hook 事件。 |
-| `src-ui/src/panel/SettingsTab.tsx` | 偏好设置页：全局 8 套主题与自定义主色拾取器、4 套内置人设 + 可视化自定义人设编辑器（名称/短名/口癖/System Prompt/自定义吐槽词库/一键模板）、通用 AI 接口预设与连通性测试、角色缩放、开机自启与「跟随 Antigravity 自动启停」等窗口行为开关。 |
+| `src-ui/src/panel/AiConfigTab.tsx` | AI 接口配置页：OpenAI 兼容 / Google Gemini / Ollama 协议切换、一键填充模板（OpenAI / DeepSeek / Gemini / Ollama / 自定义）、密钥本机保存、Temperature 与连通性测试。 |
+| `src-ui/src/panel/AboutTab.tsx` | 关于与更新页：应用版本展示、自动静默检查更新开关、更新日志折叠、应用内轻量增量/完整包下载进度与 GitHub 发布页入口。 |
 | `src-ui/src/panel/panel.css` | 控制中心全部样式（侧边栏、卡片、聊天流、番茄钟圆环、动作图鉴网格、日历卡片、监控进度条与深浅主题适配）。 |
 
 ---

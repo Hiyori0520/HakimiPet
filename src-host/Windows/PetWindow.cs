@@ -1475,7 +1475,7 @@ public sealed class PetWindow : Window
         menu.Items.Add("回到右下角", null, (_, _) => Dispatcher.Invoke(ResetToTaskbarRight));
         _updateMenuItem = new Forms.ToolStripMenuItem("检查更新", null, (_, _) => Dispatcher.Invoke(() =>
         {
-            OpenPanel("settings");
+            OpenPanel("about");
             _ = _updateService.CheckForUpdatesAsync(silent: false);
         }));
         menu.Items.Add(_updateMenuItem);
@@ -1809,7 +1809,7 @@ public sealed class PetWindow : Window
                     {
                         type = "playAction",
                         actionId = "rig_update",
-                        bubble = $"叮咚！发现新版本 v{state.LatestVersion}，打开「设置与关于」就能一键更新喵~",
+                        bubble = $"叮咚！发现新版本 v{state.LatestVersion}，打开「关于与更新」就能一键更新喵~",
                     });
                 }
             }

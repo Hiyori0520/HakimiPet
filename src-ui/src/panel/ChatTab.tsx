@@ -15,7 +15,7 @@ interface ChatTabProps {
   onSend: (text: string, systemPrompt: string) => void;
   onCancel: () => void;
   onClear: () => void;
-  onOpenSettings: () => void;
+  onOpenAiConfig: () => void;
 }
 
 const STARTER_PROMPTS = [
@@ -86,7 +86,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
   onSend,
   onCancel,
   onClear,
-  onOpenSettings,
+  onOpenAiConfig,
 }) => {
   const [input, setInput] = useState('');
   const [injectMonitorCtx, setInjectMonitorCtx] = useState(true);
@@ -158,7 +158,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
             />
             <span>同步引擎上下文</span>
           </label>
-          <button type="button" className="btn-ghost" onClick={onOpenSettings}>
+          <button type="button" className="btn-ghost" onClick={onOpenAiConfig}>
             配置 API
           </button>
           <button
@@ -177,7 +177,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
           <span>
             尚未配置 <strong>{providerLabel}</strong> 的 API Key（或可切换为免 Key 的本地 Ollama）。
           </span>
-          <button type="button" className="btn-primary btn-sm" onClick={onOpenSettings}>
+          <button type="button" className="btn-primary btn-sm" onClick={onOpenAiConfig}>
             前往填写密钥
           </button>
         </div>
