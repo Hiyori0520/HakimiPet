@@ -362,6 +362,16 @@ export const StatusHud: React.FC<StatusHudProps> = ({
   const ringCirc = 2 * Math.PI * ringR;
   const ringFull = isQuotaFull(ringFraction);
   const ringLabelText = ringPct != null ? String(ringPct) : activeEngine?.shortName ?? 'AI';
+  const ringLabelClass =
+    ringPct != null
+      ? ringLabelText.length >= 3
+        ? 'hud-ring-label wide'
+        : 'hud-ring-label'
+      : ringLabelText.length >= 4
+        ? 'hud-ring-label text-long'
+        : ringLabelText.length >= 3
+          ? 'hud-ring-label text'
+          : 'hud-ring-label';
   const quotaUpdatedClock = formatClockHms(activeEngine?.quotaUpdatedAtMs ?? activeEngine?.updatedAtMs);
   const currentPreset = getThemePreset(themeId);
   const effectiveAccent =
@@ -717,7 +727,7 @@ export const StatusHud: React.FC<StatusHudProps> = ({
                 }}
               />
             </svg>
-            <span className={`hud-ring-label${ringLabelText.length >= 3 ? ' wide' : ''}`}>
+            <span className={ringLabelClass}>
               {ringLabelText}
             </span>
           </button>
