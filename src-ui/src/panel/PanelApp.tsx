@@ -431,6 +431,7 @@ export const PanelApp: React.FC = () => {
             onUpdateSettings={handleUpdateSettings}
             onCheckForUpdates={() => postPanelMessage({ type: 'checkForUpdates' })}
             onStartUpdate={() => postPanelMessage({ type: 'startUpdate' })}
+            onApplyUpdate={() => postPanelMessage({ type: 'applyUpdate' })}
             onCancelUpdate={() => postPanelMessage({ type: 'cancelUpdate' })}
             onOpenReleasePage={(url) => postPanelMessage({ type: 'openReleasePage', url })}
           />

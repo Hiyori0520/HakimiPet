@@ -309,6 +309,7 @@ type UpdateStatus =
   | 'available'
   | 'downloading'
   | 'verifying'
+  | 'ready'
   | 'applying'
   | 'error';
 
@@ -316,7 +317,6 @@ export interface UpdateStateSnapshot {
   currentVersion: string;
   latestVersion: string | null;
   hasUpdate: boolean;
-  isDevWorkspace: boolean;
   canInAppUpdate: boolean;
   status: UpdateStatus;
   releaseName?: string | null;
@@ -326,6 +326,7 @@ export interface UpdateStateSnapshot {
   assetName?: string | null;
   assetSizeBytes: number;
   isIncrementalPackage?: boolean;
+  isFilePatch?: boolean;
   expectedSha256?: string | null;
   downloadedBytes: number;
   totalBytes: number;
@@ -544,5 +545,6 @@ export type PanelToHostMessage =
   | { type: 'testSystemEvent'; eventType: SystemSenseEvent['type'] }
   | { type: 'checkForUpdates' }
   | { type: 'startUpdate' }
+  | { type: 'applyUpdate' }
   | { type: 'cancelUpdate' }
   | { type: 'openReleasePage'; url?: string };

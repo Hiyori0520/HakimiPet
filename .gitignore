@@ -6,3 +6,4 @@ dist-release/
 *.user
 *.suo
 *.lnk
+.hakimipet-runtime/

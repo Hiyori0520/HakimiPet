@@ -2130,7 +2130,11 @@ public sealed class PetWindow : Window
                 break;
 
             case "startUpdate":
-                _ = _updateService.StartDownloadAndApplyAsync(() => Dispatcher.BeginInvoke(Close));
+                _ = _updateService.DownloadUpdateAsync();
+                break;
+
+            case "applyUpdate":
+                if (_updateService.ApplyPreparedUpdate()) _ = Dispatcher.BeginInvoke(Close);
                 break;
 
             case "cancelUpdate":

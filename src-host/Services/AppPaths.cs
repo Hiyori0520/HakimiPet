@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -19,6 +20,7 @@ public sealed class AppPaths
     public string UpdateErrorLogPath { get; }
     public string AppIconPath { get; }
     public bool IsDevWorkspace { get; }
+    public string UpdateInstallDir => IsDevWorkspace ? Path.Combine(ProjectRoot, ".hakimipet-runtime") : ProjectRoot;
 
     public AppPaths()
     {
@@ -44,6 +46,47 @@ public sealed class AppPaths
         AppIconPath = Path.Combine(AssetsUiDir, "app.ico");
         IsDevWorkspace = Directory.Exists(Path.Combine(ProjectRoot, "src-host")) &&
                          Directory.Exists(Path.Combine(ProjectRoot, "src-ui"));
+    }
+
+    public string? FindWorkspacePatchBase(string version)
+    {
+        if (!IsDevWorkspace) return null;
+
+        var portable = Path.Combine(ProjectRoot, "dist-release", "HakimiPet");
+        foreach (var directory in new[] { UpdateInstallDir, portable })
+        {
+            var installed = ReadRuntimeVersion(directory);
+            if (installed != null && UpdateService.CompareSemVer(installed, version) == 0)
+                return directory;
+        }
+        return null;
+    }
+
+    public string? FindUpdatedRuntime(string sourceVersion)
+    {
+        if (!IsDevWorkspace) return null;
+
+        var version = ReadRuntimeVersion(UpdateInstallDir);
+        return version != null && UpdateService.CompareSemVer(version, sourceVersion) > 0
+            ? Path.Combine(UpdateInstallDir, "bin", "HakimiPet.exe")
+            : null;
+    }
+
+    internal static string? ReadRuntimeVersion(string directory)
+    {
+        var bin = Path.Combine(directory, "bin");
+        var dll = Path.Combine(bin, "HakimiPet.dll");
+        if (!File.Exists(dll) ||
+            !File.Exists(Path.Combine(bin, "HakimiPet.exe")) ||
+            !File.Exists(Path.Combine(bin, "HakimiPet.runtimeconfig.json")) ||
+            !File.Exists(Path.Combine(directory, "ui", "index.html")) ||
+            !Directory.Exists(Path.Combine(directory, "assets-ui")) ||
+            !File.Exists(Path.Combine(directory, "assets-optimized", "manifest.json")))
+        {
+            return null;
+        }
+
+        return FileVersionInfo.GetVersionInfo(dll).ProductVersion;
     }
 
     private static string ResolveProjectRoot()

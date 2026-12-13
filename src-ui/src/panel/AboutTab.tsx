@@ -8,8 +8,38 @@ interface AboutTabProps {
   onUpdateSettings: (patch: Partial<PanelSettingsDto>) => void;
   onCheckForUpdates: () => void;
   onStartUpdate: () => void;
+  onApplyUpdate: () => void;
   onCancelUpdate: () => void;
   onOpenReleasePage: (url?: string) => void;
+}
+
+function RestartPrompt({ state, onApplyUpdate }: {
+  state: UpdateStateSnapshot;
+  onApplyUpdate: () => void;
+}) {
+  const [deferred, setDeferred] = useState(false);
+
+  return (
+    <div className="update-box">
+      <div role="status">
+        <strong>v{state.latestVersion} 已准备就绪</strong>
+        <div className="update-hint">
+          {deferred ? '你可以继续使用桌宠，稍后回来安装更新。' : '更新包已下载并校验完成。现在退出桌宠、安装更新并自动重启吗？'}
+        </div>
+      </div>
+      {state.errorMessage && <div className="test-result-box err" role="alert">{state.errorMessage}</div>}
+      <div className="update-actions-row">
+        <button type="button" className="btn-primary btn-sm" onClick={onApplyUpdate}>
+          {deferred ? '重启并更新' : '立即重启'}
+        </button>
+        {!deferred && (
+          <button type="button" className="btn-ghost btn-sm" onClick={() => setDeferred(true)}>
+            稍后重启
+          </button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function formatByteSize(bytes: number): string {
@@ -35,6 +65,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
   onUpdateSettings,
   onCheckForUpdates,
   onStartUpdate,
+  onApplyUpdate,
   onCancelUpdate,
   onOpenReleasePage,
 }) => {
@@ -42,14 +73,13 @@ export const AboutTab: React.FC<AboutTabProps> = ({
 
   const currentVersion = updateState?.currentVersion ?? '1.0.0';
   const updateStatus = updateState?.status ?? 'idle';
-  const isIncrementalUpdate = Boolean(
-    updateState?.isIncrementalPackage || updateState?.assetName?.toLowerCase().endsWith('-update.zip'),
-  );
+  const downloadLabel = updateState?.isFilePatch ? '仅下载改动的文件' : '下载程序和界面文件';
   const isUpdateBusy =
     updateStatus === 'checking' ||
     updateStatus === 'downloading' ||
     updateStatus === 'verifying' ||
     updateStatus === 'applying';
+  const canDownload = updateState?.canInAppUpdate;
 
   return (
     <div className="panel-tab-scroll">
@@ -85,7 +115,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
             <button
               type="button"
               className="btn-primary btn-sm"
-              disabled={isUpdateBusy}
+              disabled={isUpdateBusy || updateStatus === 'ready'}
               onClick={onCheckForUpdates}
             >
               {updateStatus === 'checking' ? '检查中…' : '🔄 检查更新'}
@@ -120,19 +150,17 @@ export const AboutTab: React.FC<AboutTabProps> = ({
           </div>
         )}
 
-        {updateStatus === 'available' && updateState && (
+        {updateState && updateStatus === 'available' && (
           <div className="update-box">
             <div className="update-box-head">
               <div>
-                <strong>🎉 新版本可用：{updateState.releaseName || `v${updateState.latestVersion}`}</strong>
+                <strong>
+                  🎉 新版本可用：{updateState.releaseName || `v${updateState.latestVersion}`}
+                </strong>
                 <div className="update-hint">
-                  {updateState.canInAppUpdate
-                    ? isIncrementalUpdate
-                      ? `轻量增量更新包 ${updateState.assetName ?? ''}（约 ${formatByteSize(updateState.assetSizeBytes)}）· 自动保留本地 2x 图集与全部个人配置，无需手动重下完整包`
-                      : `完整便携包 ${updateState.assetName ?? ''}（约 ${formatByteSize(updateState.assetSizeBytes)}）· 升级过程完整保留个人配置与聊天记录`
-                    : updateState.isDevWorkspace
-                      ? '当前运行于源码开发目录，已启用防覆盖保护，请使用 git pull 或前往 GitHub 发布页查看。'
-                      : '该版本未附带可下载的便携版压缩包，请点击右侧前往 GitHub 发布页查看。'}
+                  {canDownload
+                    ? `${downloadLabel} · ${formatByteSize(updateState.assetSizeBytes)}`
+                    : '这个版本暂时无法在应用内更新。'}
                 </div>
               </div>
               {updateState.releaseNotes && (
@@ -151,11 +179,9 @@ export const AboutTab: React.FC<AboutTabProps> = ({
             )}
 
             <div className="update-actions-row">
-              {updateState.canInAppUpdate && (
+              {canDownload && (
                 <button type="button" className="btn-primary btn-sm" onClick={onStartUpdate}>
-                  {isIncrementalUpdate
-                    ? `⚡ 应用内一键更新（仅 ${formatByteSize(updateState.assetSizeBytes)}）`
-                    : `⬇ 一键下载并更新（${formatByteSize(updateState.assetSizeBytes)}）`}
+                  下载最新版本
                 </button>
               )}
               <button
@@ -173,40 +199,39 @@ export const AboutTab: React.FC<AboutTabProps> = ({
           <div className="update-box">
             <div className="update-box-head">
               <strong>
-                {isIncrementalUpdate
-                  ? `⚡ 正在下载 v${updateState.latestVersion} 轻量更新包… ${updateState.percent}%`
-                  : `⬇ 正在下载 v${updateState.latestVersion} 完整包… ${updateState.percent}%`}
+                正在下载 v{updateState.latestVersion}{updateState.totalBytes > 0 && ` · ${updateState.percent}%`}
               </strong>
               <button type="button" className="btn-ghost btn-sm" onClick={onCancelUpdate}>
                 取消下载
               </button>
             </div>
-            <div className="update-progress-track">
-              <div className="update-progress-fill" style={{ width: `${Math.max(2, updateState.percent)}%` }} />
-            </div>
+            <progress
+              className="update-progress"
+              aria-label="更新下载进度"
+              max={100}
+              value={updateState.totalBytes > 0 ? updateState.percent : undefined}
+            />
             <div className="update-hint">
-              {formatByteSize(updateState.downloadedBytes)} / {formatByteSize(updateState.totalBytes)}
+              {formatByteSize(updateState.downloadedBytes)}
+              {updateState.totalBytes > 0 && ` / ${formatByteSize(updateState.totalBytes)}`}
               {updateState.speedBytesPerSec > 0 ? ` · ${formatByteSize(updateState.speedBytesPerSec)}/s` : ''}
             </div>
           </div>
         )}
 
         {updateStatus === 'verifying' && (
-          <div className="update-box">
-            <strong>
-              {isIncrementalUpdate ? '🔒 正在校验 SHA-256 并解压轻量更新包…' : '🔒 正在校验 SHA-256 并解压新版完整包…'}
-            </strong>
-            <div className="update-hint">
-              {isIncrementalUpdate
-                ? '即将自动热替换程序与界面文件并重启，本地 2x 图集与全部个人配置保持不变。'
-                : '完整包体积较大，解压可能需要数秒；完成后将自动替换并重启，全部个人配置保持不变。'}
-            </div>
+          <div className="update-box" role="status">
+            <strong>正在校验下载文件并准备更新…</strong>
           </div>
         )}
 
+        {updateStatus === 'ready' && updateState && (
+          <RestartPrompt state={updateState} onApplyUpdate={onApplyUpdate} />
+        )}
+
         {updateStatus === 'applying' && (
-          <div className="update-box">
-            <strong>🚀 校验通过！正在退出并替换新版本，稍候自动重新启动…</strong>
+          <div className="update-box" role="status">
+            <strong>正在退出桌宠，安装完成后将自动重启…</strong>
           </div>
         )}
 
@@ -214,6 +239,11 @@ export const AboutTab: React.FC<AboutTabProps> = ({
           <div className="test-result-box err">
             <div>✕ {updateState.errorMessage}</div>
             <div className="update-actions-row" style={{ marginTop: 8 }}>
+              {canDownload && (
+                <button type="button" className="btn-primary btn-sm" onClick={onStartUpdate}>
+                  重新下载
+                </button>
+              )}
               <button type="button" className="btn-ghost btn-sm" onClick={onCheckForUpdates}>
                 重试检查
               </button>

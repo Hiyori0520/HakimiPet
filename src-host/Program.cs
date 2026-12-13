@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using HakimiPet.Host.Services;
@@ -25,6 +26,9 @@ internal static class Program
                 AgyLifecycleService.LogGuard($"FATAL UnhandledException: {detail}");
             }
         };
+
+        var paths = new AppPaths();
+        if (TryLaunchUpdatedRuntime(paths, args, logPath)) return;
 
         // Ultra-lightweight standby guard mode: no WPF / WebView2 overhead while waiting for Antigravity
         if (isGuardMode)
@@ -58,7 +62,6 @@ internal static class Program
             return;
         }
 
-        var paths = new AppPaths();
         var settings = PetSettings.Load(paths.ConfigPath);
 
         var manifestPath = Path.Combine(paths.AssetsOptimizedDir, "manifest.json");
@@ -93,6 +96,31 @@ internal static class Program
         EnsureWebView2LoaderPath();
         var petWindow = new PetWindow(paths, settings, openPanelOnStart, launchedByAgy);
         app.Run(petWindow);
+    }
+
+    private static bool TryLaunchUpdatedRuntime(AppPaths paths, string[] args, string logPath)
+    {
+        if (!paths.IsDevWorkspace || Debugger.IsAttached) return false;
+
+        try
+        {
+            var executable = paths.FindUpdatedRuntime(UpdateService.GetCurrentVersion());
+            if (executable == null) return false;
+
+            var startInfo = new ProcessStartInfo(executable)
+            {
+                UseShellExecute = false,
+                WorkingDirectory = paths.UpdateInstallDir,
+            };
+            foreach (var arg in args) startInfo.ArgumentList.Add(arg);
+            using var process = Process.Start(startInfo);
+            return process != null;
+        }
+        catch (Exception ex)
+        {
+            LogCrash(logPath, $"启动更新后的桌宠失败：{ex.Message}");
+            return false;
+        }
     }
 
     private static void EnsureWebView2LoaderPath()

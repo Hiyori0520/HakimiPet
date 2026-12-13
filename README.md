@@ -21,7 +21,7 @@
 
 ---
 
-> 💡 **普通用户免安装下载**：无需配置 Node.js 或 .NET 环境，首次使用前往 **[GitHub Releases](https://github.com/Hiyori0520/HakimiPet/releases/latest)** 下载完整便携包（`HakimiPet-v*-win-x64.zip`），解压到任意文件夹后双击 **`HakimiPet.exe`** 即可运行；后续新版本只需在控制中心「关于与更新」内点击一键更新，软件自动优先下载轻量增量包（约 80 MB，不重复下载 1.25 GB 图集）并热替换重启！
+> 💡 **普通用户免安装下载**：无需配置 Node.js 或 .NET 环境。首次使用请从 **[GitHub Releases](https://github.com/Hiyori0520/HakimiPet/releases/latest)** 下载完整便携包（`HakimiPet-v*-win-x64.zip`），解压后双击 **`HakimiPet.exe`**。后续在控制中心「关于与更新」检查新版，点击「下载最新版本」并查看进度。发布页有与当前版本匹配的差异包时，桌宠只下载新增或改动的文件。校验完成后选择「立即重启」即可安装并自动启动，也可以稍后再重启。
 
 ## 📖 项目简介
 
@@ -132,13 +132,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/create-shortcut.ps1
 
 ---
 
+从源码构建启动时，应用内更新会安装到项目的 `.hakimipet-runtime/`。下次通过原快捷方式启动时，会自动使用版本较新的程序。
+
 ## 📦 便携版打包与发布
 
-双击根目录 **`一键打包便携版.cmd`**，或直接调用 `tools/package-release.mjs` 即可在 `dist-release/` 下同时生成 **完整免安装便携包** `HakimiPet-v<版本号>-win-x64.zip`（供新用户首次下载）与 **轻量应用内更新包** `HakimiPet-v<版本号>-update.zip`（仅约 80 MB，不含 1.25 GB 图集，供老用户在设置面板内秒速一键更新），并自动输出 SHA-256：
+双击根目录 **`一键打包便携版.cmd`**，或直接调用 `tools/package-release.mjs`。完整便携包 `HakimiPet-v<版本号>-win-x64.zip` 用于首次安装，程序和界面更新包 `HakimiPet-v<版本号>-update.zip` 兼容早期客户端。有旧版完整包作为基准时，脚本还会生成 `HakimiPet-v<新版>-patch-from-v<旧版>.zip`，并输出各包的 SHA-256。
 
 ```powershell
-# 同时打包完整便携版 + 应用内轻量更新包（--update-only 仅打轻量包；--full-only 仅打完整包）
+# 默认用 dist-release 中最近的旧版完整包生成差异包
 node tools/package-release.mjs
+
+# 指定多个基准版本，为跳过中间版本的用户提供差异包
+node tools/package-release.mjs --patch-from dist-release/HakimiPet-v1.0.6-win-x64.zip --patch-from dist-release/HakimiPet-v1.0.7-win-x64.zip
 ```
 
 > **卸载说明**：双击根目录或便携包内的 `UninstallHakimiPet.exe`，即可自动停止运行实例与 `--agy-guard` 守护进程、清理注册表自启项与桌面/开始菜单快捷方式，并支持自由选择保留或清除个人配置数据（内置源码目录与共享目录防误删保护）。

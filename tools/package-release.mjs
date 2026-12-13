@@ -3,8 +3,11 @@
 //   node tools/package-release.mjs                  (Builds BOTH full 2x HD zip + lightweight *-update.zip)
 //   Optional flags:
 //     --version X.Y.Z      Override <Version> read from src-host/HakimiPet.Host.csproj
-//     --update-only        Build ONLY lightweight HakimiPet-vX.Y.Z-update.zip (~80 MB, skips 1.25 GB HD sheets)
-//     --full-only          Build ONLY full HakimiPet-vX.Y.Z-win-x64.zip (use when 2x HD sprite sheets changed)
+//     --update-only        Build code/UI updates and omit HD sprite sheets
+//     --full-only          Build the full package and matching file patches (use when HD sprite sheets changed)
+//     --patch-from <zip>   Build a file patch from this older full package. Repeat for additional versions.
+//                          Defaults to the newest older stable full package in the output directory.
+//     --dist-dir <path>    Set the package output directory (default: dist-release)
 //     --no-self-contained  Build smaller framework-dependent zip (requires .NET 11 Desktop Runtime installed)
 //     --skip-build         Skip npm run build in src-ui
 //     --no-restore         Pass --no-restore to dotnet publish
@@ -12,7 +15,7 @@
 import { createReadStream, readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -44,18 +47,49 @@ const FULL_ONLY = args.includes('--full-only');
 const BUILD_UPDATE = !FULL_ONLY;
 const BUILD_FULL = !UPDATE_ONLY;
 
-const DIST_ROOT = path.join(ROOT, 'dist-release');
+const DIST_ROOT = path.resolve(ROOT, readArg('--dist-dir', 'dist-release'));
 const HAS_CUSTOM_NAME = args.includes('--name');
 const PKG_NAME = readArg('--name', 'HakimiPet');
 const PKG_DIR = path.join(DIST_ROOT, PKG_NAME);
+if (path.dirname(path.resolve(PKG_DIR)) !== DIST_ROOT) throw new Error('--name must name a folder directly inside --dist-dir.');
 const ZIP_PATH = HAS_CUSTOM_NAME
   ? path.join(DIST_ROOT, `${PKG_NAME}.zip`)
   : path.join(DIST_ROOT, `HakimiPet-v${APP_VERSION}-win-x64.zip`);
 const UPDATE_ZIP_PATH = path.join(DIST_ROOT, `HakimiPet-v${APP_VERSION}-update.zip`);
+const FULL_PACKAGE_NAME = /^HakimiPet-v(\d+\.\d+\.\d+)-win-x64\.zip$/i;
+
+async function findPatchBaselines() {
+  const requested = args.flatMap((arg, i) => {
+    if (arg !== '--patch-from') return [];
+    const filename = args[i + 1];
+    if (!filename || filename.startsWith('--')) throw new Error('--patch-from requires a full package ZIP.');
+    return [path.resolve(filename)];
+  });
+  const olderBaselines = (await fs.readdir(DIST_ROOT))
+    .map((filename) => FULL_PACKAGE_NAME.exec(filename))
+    .filter((match) => match && match[1].localeCompare(APP_VERSION.split('-')[0], 'en', { numeric: true }) < 0)
+    .sort((a, b) => b[1].localeCompare(a[1], 'en', { numeric: true }));
+  const baselinePaths = requested.length
+    ? requested
+    : olderBaselines.slice(0, 1).map(([filename]) => path.join(DIST_ROOT, filename));
+  const baselines = new Map();
+  for (const filename of baselinePaths) {
+    const version = FULL_PACKAGE_NAME.exec(path.basename(filename))?.[1];
+    if (!version || version.localeCompare(APP_VERSION.split('-')[0], 'en', { numeric: true }) >= 0) {
+      throw new Error(`Patch base must be an older HakimiPet-vX.Y.Z-win-x64.zip: ${filename}`);
+    }
+    if (baselines.has(version) && baselines.get(version) !== filename) {
+      throw new Error(`More than one patch base was supplied for v${version}.`);
+    }
+    await fs.access(filename);
+    baselines.set(version, filename);
+  }
+  return baselines;
+}
 
 function run(cmd, cmdArgs, cwd = ROOT) {
   console.log(`> ${cmd} ${cmdArgs.join(' ')}`);
-  execFileSync(cmd, cmdArgs, { cwd, stdio: 'inherit', shell: process.platform === 'win32' });
+  execFileSync(cmd, cmdArgs, { cwd, stdio: 'inherit', shell: cmd === 'npm' && process.platform === 'win32' });
 }
 
 async function copyDir(src, dst) {
@@ -109,6 +143,25 @@ async function sha256File(filePath) {
   });
 }
 
+async function buildFilePatch(fromVersion, baselineZip) {
+  const name = `HakimiPet-v${APP_VERSION}-patch-from-v${fromVersion}.zip`;
+  const destination = path.join(DIST_ROOT, name);
+  const temporary = `${destination}.${randomUUID()}.part`;
+  console.log(`\n> Comparing files with v${fromVersion}: ${name}`);
+  try {
+    execFileSync('powershell', [
+      '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'tools', 'package-file-patch.ps1'),
+      '-BaselineZip', baselineZip, '-TargetDirectory', PKG_DIR, '-OutputZip', temporary,
+      '-FromVersion', fromVersion, '-ToVersion', APP_VERSION,
+    ], { cwd: ROOT, stdio: 'inherit' });
+    await fs.rename(temporary, destination);
+  } finally {
+    await fs.rm(temporary, { force: true });
+  }
+  const bytes = (await fs.stat(destination)).size;
+  return { name, mb: (bytes / (1024 * 1024)).toFixed(2), sha256: await sha256File(destination) };
+}
+
 async function ensureUtilityExes() {
   const uninstallExe = path.join(ROOT, 'UninstallHakimiPet.exe');
   const launcherExe = path.join(ROOT, 'tools', 'utilities', 'HakimiPetLauncher.exe');
@@ -154,6 +207,8 @@ async function main() {
   const modeLabel = UPDATE_ONLY ? 'update-only' : FULL_ONLY ? 'full-only' : 'full + lightweight-update';
   console.log(`\n=== Packaging HakimiPet v${APP_VERSION} (${modeLabel}${SELF_CONTAINED ? ', self-contained' : ''}) ===`);
 
+  await fs.mkdir(DIST_ROOT, { recursive: true });
+  const baselines = await findPatchBaselines();
   await ensureUtilityExes();
 
   if (!SKIP_BUILD) {
@@ -211,7 +266,7 @@ async function main() {
 个人配置与聊天记录自动保存在你的电脑 %LOCALAPPDATA%\\HakimiPet\\ 目录，不包含打包者的任何密钥或隐私数据。
 
 【内置自动更新与卸载】
-- 应用内自动检查更新：控制中心（Alt+Space）→「关于与更新」可一键检测新版并自动下载轻量增量更新包（无需重新下载完整包，自动完成 SHA-256 校验与热替换，保留全部 2x 图集与个人配置，异常自动回滚）。
+- 应用内更新：控制中心（Alt+Space）→「关于与更新」检查新版并点击「下载最新版本」。有匹配当前版本的差异包时，只下载改动的文件。下载和校验完成后可选择立即重启或稍后重启。确认后桌宠安装更新并自动启动，保留个人配置，安装异常时自动回滚。
 - UninstallHakimiPet.exe：一键卸载工具。自动停止桌宠与后台守护进程、移除开机自启/AGY 联动注册表项、清理桌面/开始菜单快捷方式，并可选保留或删除个人配置与 AI 密钥。
 
 【核心玩法】
@@ -254,6 +309,11 @@ async function main() {
     };
   }
 
+  const patches = [];
+  for (const [fromVersion, baselineZip] of baselines) {
+    patches.push(await buildFilePatch(fromVersion, baselineZip));
+  }
+
   console.log(`\n=== Release Package Ready! (v${APP_VERSION}) ===`);
   if (fullInfo) {
     console.log(`Full Folder : ${PKG_DIR} (${fullInfo.folderMB} MB)`);
@@ -270,6 +330,9 @@ async function main() {
   }
   if (updateInfo) {
     console.log(`- **\`${updateInfo.name}\`**（老用户控制中心「关于与更新」一键轻量更新包，仅 ${updateInfo.mb} MB）· SHA-256: \`${updateInfo.sha256}\``);
+  }
+  for (const patch of patches) {
+    console.log(`- **\`${patch.name}\`**（仅包含改动文件，${patch.mb} MB）· SHA-256: \`${patch.sha256}\``);
   }
 }
 

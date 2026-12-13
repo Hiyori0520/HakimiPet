@@ -22,14 +22,11 @@ public sealed class UpdateStateSnapshot
     [JsonPropertyName("hasUpdate")]
     public bool HasUpdate { get; set; }
 
-    [JsonPropertyName("isDevWorkspace")]
-    public bool IsDevWorkspace { get; set; }
-
     [JsonPropertyName("canInAppUpdate")]
     public bool CanInAppUpdate { get; set; }
 
     [JsonPropertyName("status")]
-    public string Status { get; set; } = "idle"; // idle | checking | up_to_date | available | downloading | verifying | applying | error
+    public string Status { get; set; } = "idle"; // idle | checking | up_to_date | available | downloading | verifying | ready | applying | error
 
     [JsonPropertyName("releaseName")]
     public string? ReleaseName { get; set; }
@@ -51,6 +48,9 @@ public sealed class UpdateStateSnapshot
 
     [JsonPropertyName("isIncrementalPackage")]
     public bool IsIncrementalPackage { get; set; }
+
+    [JsonPropertyName("isFilePatch")]
+    public bool IsFilePatch { get; set; }
 
     [JsonPropertyName("expectedSha256")]
     public string? ExpectedSha256 { get; set; }
@@ -81,7 +81,6 @@ public sealed class UpdateStateSnapshot
         CurrentVersion = CurrentVersion,
         LatestVersion = LatestVersion,
         HasUpdate = HasUpdate,
-        IsDevWorkspace = IsDevWorkspace,
         CanInAppUpdate = CanInAppUpdate,
         Status = Status,
         ReleaseName = ReleaseName,
@@ -91,6 +90,7 @@ public sealed class UpdateStateSnapshot
         AssetName = AssetName,
         AssetSizeBytes = AssetSizeBytes,
         IsIncrementalPackage = IsIncrementalPackage,
+        IsFilePatch = IsFilePatch,
         ExpectedSha256 = ExpectedSha256,
         DownloadedBytes = DownloadedBytes,
         TotalBytes = TotalBytes,
@@ -104,6 +104,8 @@ public sealed class UpdateStateSnapshot
 
 public sealed class UpdateService : IDisposable
 {
+    private sealed record PreparedUpdate(string ContentRoot, string StagingRoot, string ZipPath, string? PatchPlanPath);
+
     public const string RepoOwner = "Hiyori0520";
     public const string RepoName = "HakimiPet";
     public const string DefaultReleasesUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases";
@@ -118,6 +120,7 @@ public sealed class UpdateService : IDisposable
 
     private UpdateStateSnapshot _state;
     private CancellationTokenSource? _downloadCts;
+    private PreparedUpdate? _preparedUpdate;
     private Task<UpdateStateSnapshot>? _activeCheckTask;
     private bool _activeCheckSilent;
     private bool _checking;
@@ -144,7 +147,6 @@ public sealed class UpdateService : IDisposable
         _state = new UpdateStateSnapshot
         {
             CurrentVersion = currentVer,
-            IsDevWorkspace = paths.IsDevWorkspace,
             ReleaseUrl = DefaultReleasesUrl,
             Status = "idle",
         };
@@ -353,8 +355,8 @@ public sealed class UpdateService : IDisposable
     public static UpdateStateSnapshot ParseReleaseJson(
         string json,
         string currentVersion,
-        bool isDevWorkspace,
-        bool preferIncremental = true)
+        bool preferIncremental = true,
+        bool allowFilePatch = true)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
@@ -366,6 +368,9 @@ public sealed class UpdateService : IDisposable
         var rawUrl = root.TryGetProperty("html_url", out var u) ? u.GetString() : null;
         var releaseUrl = IsSafeHttpsUrl(rawUrl) ? rawUrl! : DefaultReleasesUrl;
         var publishedAt = root.TryGetProperty("published_at", out var p) ? p.GetString() : null;
+        var hasUpdate = !string.IsNullOrWhiteSpace(cleanLatest) && CompareSemVer(cleanLatest, currentVersion) > 0;
+        var patchName = $"HakimiPet-v{cleanLatest}-patch-from-v{currentVersion}.zip";
+        var updateName = $"HakimiPet-v{cleanLatest}-update.zip";
 
         string? selectedAssetName = null;
         string? selectedDownloadUrl = null;
@@ -373,7 +378,8 @@ public sealed class UpdateService : IDisposable
         long selectedSize = 0;
         int bestPriority = 0;
 
-        if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+        if (hasUpdate && preferIncremental &&
+            root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
         {
             foreach (var item in assets.EnumerateArray())
             {
@@ -381,23 +387,12 @@ public sealed class UpdateService : IDisposable
                 var dl = item.TryGetProperty("browser_download_url", out var ad) ? ad.GetString() ?? "" : "";
                 var sz = item.TryGetProperty("size", out var asz) && asz.TryGetInt64(out var szVal) ? szVal : 0L;
 
-                if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || !IsSafeHttpsUrl(dl))
+                if (!IsSafeHttpsUrl(dl))
                     continue;
 
-                var isUpdateZip = name.EndsWith("-update.zip", StringComparison.OrdinalIgnoreCase);
-                var isFullZip = name.EndsWith("-win-x64.zip", StringComparison.OrdinalIgnoreCase);
-
-                // When local 2x HD assets already exist, prefer lightweight *-update.zip (~80 MB)
-                // and automatically fall back to full *-win-x64.zip if a release updates assets or omits -update.zip.
-                int priority;
-                if (preferIncremental)
-                {
-                    priority = isUpdateZip ? 3 : isFullZip ? 2 : 1;
-                }
-                else
-                {
-                    priority = isFullZip ? 3 : !isUpdateZip ? 2 : 1;
-                }
+                var isPatch = allowFilePatch && name.Equals(patchName, StringComparison.OrdinalIgnoreCase);
+                var isUpdateZip = name.Equals(updateName, StringComparison.OrdinalIgnoreCase);
+                var priority = isPatch ? 2 : isUpdateZip ? 1 : 0;
 
                 if (priority > bestPriority)
                 {
@@ -410,10 +405,7 @@ public sealed class UpdateService : IDisposable
             }
         }
 
-        var hasUpdate = !string.IsNullOrWhiteSpace(cleanLatest) && CompareSemVer(cleanLatest, currentVersion) > 0;
-        var canInAppUpdate = hasUpdate && !isDevWorkspace && !string.IsNullOrWhiteSpace(selectedDownloadUrl);
-        var isIncremental = selectedAssetName != null &&
-                            selectedAssetName.EndsWith("-update.zip", StringComparison.OrdinalIgnoreCase);
+        var canInAppUpdate = selectedDownloadUrl != null;
         var expectedSha = selectedDigestSha ??
                           (selectedAssetName != null ? ExtractExpectedSha256(releaseBody, selectedAssetName) : null);
 
@@ -422,7 +414,6 @@ public sealed class UpdateService : IDisposable
             CurrentVersion = currentVersion,
             LatestVersion = string.IsNullOrWhiteSpace(cleanLatest) ? null : cleanLatest,
             HasUpdate = hasUpdate,
-            IsDevWorkspace = isDevWorkspace,
             CanInAppUpdate = canInAppUpdate,
             Status = hasUpdate ? "available" : "up_to_date",
             ReleaseName = string.IsNullOrWhiteSpace(releaseName) ? tagName : releaseName,
@@ -431,7 +422,8 @@ public sealed class UpdateService : IDisposable
             PublishedAt = publishedAt,
             AssetName = selectedAssetName,
             AssetSizeBytes = selectedSize,
-            IsIncrementalPackage = isIncremental,
+            IsIncrementalPackage = bestPriority > 0,
+            IsFilePatch = bestPriority == 2,
             AssetDownloadUrl = selectedDownloadUrl,
             ExpectedSha256 = expectedSha,
             LastCheckedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
@@ -450,21 +442,7 @@ public sealed class UpdateService : IDisposable
             throw new FileNotFoundException("找不到已下载的更新包文件。", zipPath);
         }
 
-        if (!string.IsNullOrWhiteSpace(expectedSha256))
-        {
-            string actual;
-            using (var fs = File.OpenRead(zipPath))
-            {
-                actual = Convert.ToHexString(SHA256.HashData(fs)).ToLowerInvariant();
-            }
-            ct.ThrowIfCancellationRequested();
-            var expTrim = expectedSha256.Trim();
-            if (!string.Equals(actual, expTrim, StringComparison.OrdinalIgnoreCase))
-            {
-                var expShort = expTrim.Length >= 12 ? expTrim[..12] : expTrim;
-                throw new InvalidDataException($"更新包 SHA-256 校验失败（期望 {expShort}…，实际 {actual[..12]}…）。");
-            }
-        }
+        VerifySha256(zipPath, expectedSha256, ct);
 
         if (Directory.Exists(stagingRoot))
         {
@@ -532,6 +510,20 @@ public sealed class UpdateService : IDisposable
         return contentRoot;
     }
 
+    private static void VerifySha256(string zipPath, string? expectedSha256, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(expectedSha256)) return;
+
+        using var stream = File.OpenRead(zipPath);
+        var actual = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        ct.ThrowIfCancellationRequested();
+        var expected = expectedSha256.Trim();
+        if (!string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException($"更新包 SHA-256 校验失败（期望 {expected[..Math.Min(12, expected.Length)]}…，实际 {actual[..12]}…）。");
+        }
+    }
+
     public Task<UpdateStateSnapshot> CheckForUpdatesAsync(bool silent = false)
     {
         if (_disposed) return Task.FromResult(Latest);
@@ -541,7 +533,7 @@ public sealed class UpdateService : IDisposable
 
         lock (_sync)
         {
-            if (_downloading)
+            if (_downloading || _preparedUpdate != null || _state.Status == "applying")
             {
                 return Task.FromResult(_state.Clone());
             }
@@ -588,10 +580,12 @@ public sealed class UpdateService : IDisposable
 
             var json = await resp.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
             var hasLocalAssets = File.Exists(Path.Combine(_paths.AssetsOptimizedDir, "manifest.json"));
-            var parsed = ParseReleaseJson(json, GetCurrentVersion(), _paths.IsDevWorkspace, preferIncremental: hasLocalAssets);
+            var currentVersion = GetCurrentVersion();
+            var allowFilePatch = !_paths.IsDevWorkspace || _paths.FindWorkspacePatchBase(currentVersion) != null;
+            var parsed = ParseReleaseJson(json, currentVersion, preferIncremental: hasLocalAssets, allowFilePatch: allowFilePatch);
 
             // Optional: if Release didn't inline SHA-256, check sibling checksums.txt asset
-            if (parsed.HasUpdate && parsed.CanInAppUpdate && string.IsNullOrWhiteSpace(parsed.ExpectedSha256) && parsed.AssetName != null)
+            if (parsed.CanInAppUpdate && string.IsNullOrWhiteSpace(parsed.ExpectedSha256) && parsed.AssetName != null)
             {
                 var checksumsUrl = FindAssetUrl(json, "checksums.txt");
                 if (IsSafeHttpsUrl(checksumsUrl))
@@ -638,70 +632,53 @@ public sealed class UpdateService : IDisposable
         }
     }
 
-    public async Task<bool> StartDownloadAndApplyAsync(Action requestShutdown)
+    public async Task DownloadUpdateAsync()
     {
-        if (_disposed) return false;
-
         UpdateStateSnapshot snap;
         CancellationTokenSource cts;
         CancellationToken token;
-        string? immediateErr = null;
         lock (_sync)
         {
-            if (_disposed || _checking || _downloading) return false;
-            if (_state.IsDevWorkspace)
+            if (_disposed || _checking || _downloading || _preparedUpdate != null || _state.Status == "applying")
+                return;
+
+            if (!_state.CanInAppUpdate || !IsSafeHttpsUrl(_state.AssetDownloadUrl))
             {
-                _state.Status = "error";
-                _state.ErrorMessage = "当前运行于源码开发目录，已保护源码不被覆盖；请使用 git pull 或前往 GitHub 发布页查看。";
-                immediateErr = _state.ErrorMessage;
+                return;
             }
-            else if (!_state.HasUpdate || !_state.CanInAppUpdate || !IsSafeHttpsUrl(_state.AssetDownloadUrl))
-            {
-                _state.Status = "error";
-                _state.ErrorMessage = "该版本未附带可下载的便携版压缩包，请点击「打开发布页」手动下载。";
-                immediateErr = _state.ErrorMessage;
-            }
-            if (immediateErr != null)
-            {
-                cts = null!;
-                token = default;
-                snap = null!;
-            }
-            else
-            {
-                _downloading = true;
-                cts = new CancellationTokenSource();
-                _downloadCts = cts;
-                token = cts.Token;
-                _state.Status = "downloading";
-                _state.ErrorMessage = null;
-                _state.DownloadedBytes = 0;
-                _state.TotalBytes = _state.AssetSizeBytes;
-                _state.Percent = 0;
-                _state.SpeedBytesPerSec = 0;
-                snap = _state.Clone();
-            }
-        }
-        if (immediateErr != null)
-        {
-            EmitState();
-            return false;
+
+            _downloading = true;
+            cts = new CancellationTokenSource();
+            _downloadCts = cts;
+            token = cts.Token;
+            _state.Status = "downloading";
+            _state.ErrorMessage = null;
+            _state.DownloadedBytes = 0;
+            _state.TotalBytes = _state.AssetSizeBytes;
+            _state.Percent = 0;
+            _state.SpeedBytesPerSec = 0;
+            snap = _state.Clone();
         }
         EmitState();
 
-        var versionTag = snap.LatestVersion ?? "latest";
-        var partPath = Path.Combine(_paths.UpdatesDir, $"HakimiPet-{versionTag}.zip.part");
-        var zipPath = Path.Combine(_paths.UpdatesDir, $"HakimiPet-{versionTag}.zip");
-        // Stage on the same drive as ProjectRoot so Phase 2 swap is an atomic same-volume rename
-        var stagingRoot = Path.Combine(_paths.ProjectRoot, ".update-staging");
+        var zipPath = Path.Combine(_paths.UpdatesDir, "pending-update.zip");
+        var partPath = $"{zipPath}.part";
+        var installDir = _paths.UpdateInstallDir;
+        var stagingRoot = Path.Combine(installDir, ".update-staging");
+        bool canCleanStaging = false;
 
         try
         {
-            EnsureInstallDirWritable(_paths.ProjectRoot);
+            Directory.CreateDirectory(installDir);
+            if (_paths.IsDevWorkspace && File.GetAttributes(installDir).HasFlag(FileAttributes.ReparsePoint))
+                throw new IOException("工作区运行目录必须位于当前项目内。");
+            if (Directory.Exists(stagingRoot) && File.GetAttributes(stagingRoot).HasFlag(FileAttributes.ReparsePoint))
+                throw new IOException("更新暂存目录不能是重解析点。");
+            canCleanStaging = true;
+            EnsureInstallDirWritable(installDir);
             Directory.CreateDirectory(_paths.UpdatesDir);
-            EnsureEnoughDiskSpace(_paths.UpdatesDir, _paths.ProjectRoot, snap.AssetSizeBytes, snap.IsIncrementalPackage);
+            EnsureEnoughDiskSpace(_paths.UpdatesDir, installDir, snap.AssetSizeBytes, snap.IsIncrementalPackage);
             TryDeleteFile(partPath);
-            TryDeleteFile(zipPath);
 
             using (var req = new HttpRequestMessage(HttpMethod.Get, snap.AssetDownloadUrl))
             using (var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false))
@@ -709,7 +686,7 @@ public sealed class UpdateService : IDisposable
                 resp.EnsureSuccessStatusCode();
                 var totalBytes = resp.Content.Headers.ContentLength ?? snap.AssetSizeBytes;
                 await using var netStream = await resp.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
-                await using var fileStream = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None, 131072, useAsync: true);
+                await using var fileStream = new FileStream(partPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072, useAsync: true);
 
                 var buffer = new byte[131072];
                 long downloaded = 0;
@@ -737,46 +714,171 @@ public sealed class UpdateService : IDisposable
                         EmitState();
                     }
                 }
+
+                if (downloaded == 0 || (totalBytes > 0 && downloaded != totalBytes) ||
+                    (snap.AssetSizeBytes > 0 && downloaded != snap.AssetSizeBytes))
+                {
+                    throw new InvalidDataException("下载的文件大小与发布包不符，请重新下载。");
+                }
+
+                lock (_sync)
+                {
+                    _state.DownloadedBytes = downloaded;
+                    _state.TotalBytes = totalBytes > 0 ? totalBytes : downloaded;
+                }
             }
 
             token.ThrowIfCancellationRequested();
-            File.Move(partPath, zipPath, overwrite: true);
-
             lock (_sync)
             {
                 _state.Status = "verifying";
                 _state.Percent = 100;
+                _state.SpeedBytesPerSec = 0;
             }
             EmitState();
 
-            var contentRoot = ExtractAndValidateZip(zipPath, stagingRoot, snap.ExpectedSha256, token);
-
-            if (_disposed || token.IsCancellationRequested)
-            {
-                throw new OperationCanceledException(token);
-            }
+            var (contentRoot, patchPlanPath) = PrepareInstallation(partPath, stagingRoot, snap, token);
 
             lock (_sync)
             {
-                _state.Status = "applying";
+                token.ThrowIfCancellationRequested();
+                File.Move(partPath, zipPath, overwrite: true);
+                _preparedUpdate = new PreparedUpdate(contentRoot, stagingRoot, zipPath, patchPlanPath);
+                _state.Status = "ready";
             }
-            EmitState();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            if (canCleanStaging) TryDeleteDir(stagingRoot);
+            lock (_sync)
+            {
+                _state.Status = _state.HasUpdate ? "available" : "up_to_date";
+                _state.DownloadedBytes = 0;
+                _state.Percent = 0;
+                _state.SpeedBytesPerSec = 0;
+            }
+        }
+        catch (Exception ex)
+        {
+            if (canCleanStaging) TryDeleteDir(stagingRoot);
+            lock (_sync)
+            {
+                _state.Status = "error";
+                _state.ErrorMessage = $"下载更新失败：{ex.Message}";
+            }
+        }
+        finally
+        {
+            TryDeleteFile(partPath);
+            lock (_sync)
+            {
+                _downloading = false;
+                _downloadCts = null;
+            }
+            cts.Dispose();
+            if (!_disposed) EmitState();
+        }
+    }
 
+    private (string ContentRoot, string? PatchPlanPath) PrepareInstallation(
+        string zipPath, string stagingRoot, UpdateStateSnapshot state, CancellationToken token)
+    {
+        if (!state.IsFilePatch)
+        {
+            var content = ExtractAndValidateZip(zipPath, stagingRoot, state.ExpectedSha256, token);
+            if (_paths.IsDevWorkspace)
+            {
+                var assets = Path.Combine(content, "assets-optimized");
+                if (!File.Exists(Path.Combine(assets, "manifest.json")))
+                    CopyRuntimeFiles(_paths.AssetsOptimizedDir, assets, token);
+                ValidateWorkspaceRuntime(content, state.LatestVersion);
+            }
+            return (content, null);
+        }
+
+        if (string.IsNullOrWhiteSpace(state.ExpectedSha256))
+            throw new InvalidDataException("该差异更新包缺少 SHA-256 校验值。");
+        VerifySha256(zipPath, state.ExpectedSha256, token);
+
+        if (!_paths.IsDevWorkspace)
+        {
+            var patch = FileUpdatePatch.Prepare(zipPath, stagingRoot, _paths.UpdateInstallDir,
+                state.CurrentVersion, state.LatestVersion, token);
+            return (patch.ContentRoot, patch.PlanPath);
+        }
+
+        var baseline = _paths.FindWorkspacePatchBase(state.CurrentVersion) ??
+                       throw new InvalidDataException("本地便携版基准已不可用，请重新检查更新。");
+        if (Directory.Exists(stagingRoot)) Directory.Delete(stagingRoot, recursive: true);
+        var runtime = Path.Combine(stagingRoot, "runtime");
+        foreach (var folder in new[] { "bin", "ui", "assets-ui", "assets-optimized" })
+            CopyRuntimeFiles(Path.Combine(baseline, folder), Path.Combine(runtime, folder), token);
+        foreach (var name in new[] { "HakimiPet.exe", "UninstallHakimiPet.exe", "使用说明.txt" })
+        {
+            var file = Path.Combine(baseline, name);
+            if (File.Exists(file)) File.Copy(file, Path.Combine(runtime, name));
+        }
+
+        var patchRoot = Path.Combine(stagingRoot, "patch");
+        var prepared = FileUpdatePatch.Prepare(zipPath, patchRoot, runtime, state.CurrentVersion, state.LatestVersion, token);
+        prepared.ApplyToCopy(runtime, token);
+        ValidateWorkspaceRuntime(runtime, state.LatestVersion);
+        return (runtime, null);
+    }
+
+    private static void CopyRuntimeFiles(string source, string destination, CancellationToken token)
+    {
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = false,
+            AttributesToSkip = FileAttributes.ReparsePoint,
+        };
+        Directory.CreateDirectory(destination);
+        foreach (var file in Directory.EnumerateFiles(source, "*", options))
+        {
+            token.ThrowIfCancellationRequested();
+            var target = Path.Combine(destination, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target, overwrite: true);
+        }
+    }
+
+    private static void ValidateWorkspaceRuntime(string directory, string? targetVersion)
+    {
+        var version = AppPaths.ReadRuntimeVersion(directory);
+        if (version == null || CompareSemVer(version, targetVersion) != 0)
+            throw new InvalidDataException("准备好的程序文件不完整，或版本与发布信息不一致。");
+    }
+
+    public bool ApplyPreparedUpdate()
+    {
+        PreparedUpdate prepared;
+        lock (_sync)
+        {
+            if (_disposed || _downloading || _state.Status != "ready" || _preparedUpdate == null)
+                return false;
+
+            prepared = _preparedUpdate;
+            _state.Status = "applying";
+            _state.ErrorMessage = null;
+        }
+        EmitState();
+
+        try
+        {
             var scriptPath = Path.Combine(_paths.UpdatesDir, "apply-update.ps1");
             File.WriteAllText(scriptPath, BuildApplyScriptContent(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 
-            // Stop background --agy-guard before replacing bin/ so no other HakimiPet process locks DLLs
-            AgyLifecycleService.StopGuardProcess();
-
-            if (_disposed || token.IsCancellationRequested)
+            var installDir = _paths.UpdateInstallDir;
+            var relaunchExe = Path.Combine(installDir, "HakimiPet.exe");
+            if (_paths.IsDevWorkspace)
             {
-                throw new OperationCanceledException(token);
+                relaunchExe = Path.Combine(installDir, "bin", "HakimiPet.exe");
             }
-
-            var relaunchExe = Path.Combine(_paths.ProjectRoot, "HakimiPet.exe");
-            if (!File.Exists(relaunchExe))
+            else if (!File.Exists(relaunchExe))
             {
-                relaunchExe = Environment.ProcessPath ?? Path.Combine(_paths.ProjectRoot, "bin", "HakimiPet.exe");
+                relaunchExe = Environment.ProcessPath ?? Path.Combine(installDir, "bin", "HakimiPet.exe");
             }
 
             var psi = new ProcessStartInfo("powershell.exe")
@@ -793,61 +895,40 @@ public sealed class UpdateService : IDisposable
             psi.ArgumentList.Add("-TargetPid");
             psi.ArgumentList.Add(Environment.ProcessId.ToString());
             psi.ArgumentList.Add("-InstallDir");
-            psi.ArgumentList.Add(_paths.ProjectRoot);
+            psi.ArgumentList.Add(installDir);
             psi.ArgumentList.Add("-StagingDir");
-            psi.ArgumentList.Add(contentRoot);
+            psi.ArgumentList.Add(prepared.ContentRoot);
             psi.ArgumentList.Add("-RelaunchExe");
             psi.ArgumentList.Add(relaunchExe);
+            if (_paths.IsDevWorkspace)
+            {
+                psi.ArgumentList.Add("-FallbackExe");
+                psi.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "HakimiPet.exe"));
+            }
             psi.ArgumentList.Add("-ErrorLog");
             psi.ArgumentList.Add(_paths.UpdateErrorLogPath);
             psi.ArgumentList.Add("-CleanupZip");
-            psi.ArgumentList.Add(zipPath);
-
-            Process.Start(psi);
-            requestShutdown();
-            return true;
-        }
-        catch (OperationCanceledException)
-        {
-            TryDeleteFile(partPath);
-            TryDeleteFile(zipPath);
-            TryDeleteDir(stagingRoot);
-            lock (_sync)
+            psi.ArgumentList.Add(prepared.ZipPath);
+            if (prepared.PatchPlanPath != null)
             {
-                _downloading = false;
-                _state.Status = _state.HasUpdate ? "available" : "idle";
-                _state.DownloadedBytes = 0;
-                _state.Percent = 0;
-                _state.SpeedBytesPerSec = 0;
-                _state.ErrorMessage = null;
+                psi.ArgumentList.Add("-PatchPlanPath");
+                psi.ArgumentList.Add(prepared.PatchPlanPath);
             }
-            if (!_disposed) EmitState();
-            return false;
+
+            // Release the bundled DLLs before the updater replaces bin/.
+            AgyLifecycleService.StopGuardProcess();
+            using var updater = Process.Start(psi) ?? throw new InvalidOperationException("无法启动更新程序。");
+            return true;
         }
         catch (Exception ex)
         {
-            TryDeleteFile(partPath);
-            TryDeleteFile(zipPath);
-            TryDeleteDir(stagingRoot);
             lock (_sync)
             {
-                _downloading = false;
-                _state.Status = "error";
-                _state.ErrorMessage = $"更新失败：{ex.Message}";
+                _state.Status = "ready";
+                _state.ErrorMessage = $"启动更新失败：{ex.Message}";
             }
             if (!_disposed) EmitState();
             return false;
-        }
-        finally
-        {
-            lock (_sync)
-            {
-                if (ReferenceEquals(_downloadCts, cts))
-                {
-                    _downloadCts = null;
-                }
-            }
-            cts.Dispose();
         }
     }
 
@@ -871,7 +952,7 @@ public sealed class UpdateService : IDisposable
                 lock (_sync)
                 {
                     _state.Status = "error";
-                    _state.ErrorMessage = $"上次自动替换未能完成（已自动回滚原版本）：{msg}";
+                    _state.ErrorMessage = $"上次安装更新失败：{msg}";
                 }
                 EmitState();
                 return msg;
@@ -997,12 +1078,18 @@ param(
     [Parameter(Mandatory = $true)][string]$InstallDir,
     [Parameter(Mandatory = $true)][string]$StagingDir,
     [string]$RelaunchExe = "",
+    [string]$FallbackExe = "",
     [string]$ErrorLog = "",
     [string]$CleanupZip = "",
+    [string]$PatchPlanPath = "",
     [int]$MaxMoveRetries = 20
 )
 
 $ErrorActionPreference = 'Stop'
+$InstallDir = [System.IO.Path]::GetFullPath($InstallDir)
+if ($InstallDir -ne [System.IO.Path]::GetPathRoot($InstallDir)) {
+    $InstallDir = $InstallDir.TrimEnd('\')
+}
 
 function Move-WithRetry([string]$Src, [string]$Dst, [int]$Retries) {
     $srcRoot = [System.IO.Path]::GetPathRoot([System.IO.Path]::GetFullPath($Src))
@@ -1011,20 +1098,38 @@ function Move-WithRetry([string]$Src, [string]$Dst, [int]$Retries) {
 
     for ($i = 1; $i -le $Retries; $i++) {
         try {
-            if (Test-Path -LiteralPath $Dst) {
-                Remove-Item -LiteralPath $Dst -Recurse -Force -ErrorAction Stop
-            }
-            if ($sameVolume) {
-                Move-Item -LiteralPath $Src -Destination $Dst -Force -ErrorAction Stop
+            if ($PatchPlanPath) {
+                [System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($Dst)) | Out-Null
+                [System.IO.File]::Move($Src, $Dst)
             } else {
-                Copy-Item -LiteralPath $Src -Destination $Dst -Recurse -Force -ErrorAction Stop
-                Remove-Item -LiteralPath $Src -Recurse -Force -ErrorAction SilentlyContinue
+                if (Test-Path -LiteralPath $Dst) {
+                    Remove-Item -LiteralPath $Dst -Recurse -Force -ErrorAction Stop
+                }
+                if ($sameVolume) {
+                    Move-Item -LiteralPath $Src -Destination $Dst -Force -ErrorAction Stop
+                } else {
+                    Copy-Item -LiteralPath $Src -Destination $Dst -Recurse -Force -ErrorAction Stop
+                    Remove-Item -LiteralPath $Src -Recurse -Force -ErrorAction SilentlyContinue
+                }
             }
             return
         } catch {
             if ($i -ge $Retries) { throw }
             Start-Sleep -Milliseconds 500
         }
+    }
+}
+
+function Assert-PatchFilePath([string]$Name) {
+    $file = Join-Path $InstallDir $Name
+    $path = $file
+    while ($path -ine $InstallDir) {
+        $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        if ($item -and (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -or
+                       ($item.PSIsContainer -ne ($path -ine $file)))) {
+            throw "Incompatible path in the installation: $Name"
+        }
+        $path = [System.IO.Path]::GetDirectoryName($path)
     }
 }
 
@@ -1037,36 +1142,43 @@ while ((Get-Date) -lt $deadline) {
 }
 Start-Sleep -Milliseconds 400
 
-$backupDir = Join-Path $InstallDir ".update-backup"
-if (Test-Path -LiteralPath $backupDir) {
-    Remove-Item -LiteralPath $backupDir -Recurse -Force -ErrorAction SilentlyContinue
-}
-New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
-
-# Collect all top-level items from StagingDir (same-volume rename swaps assets-optimized atomically too)
-$stagedItems = Get-ChildItem -LiteralPath $StagingDir -Force | Where-Object {
-    $_.Name -ine '.update-backup' -and $_.Name -ine '.update-staging'
-}
+$backupDir = Join-Path $InstallDir (".update-backup-" + [Guid]::NewGuid().ToString("N"))
 
 $backedUp = New-Object System.Collections.Generic.List[string]
 $placed = New-Object System.Collections.Generic.List[string]
 
 try {
+    if (Get-Process -Id $TargetPid -ErrorAction SilentlyContinue) {
+        throw "HakimiPet did not exit before the update timeout."
+    }
+    if ($PatchPlanPath) {
+        $plan = Get-Content -LiteralPath $PatchPlanPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $replacements = @($plan.replaced)
+        $affected = $replacements + @($plan.removed)
+        foreach ($name in $affected) { Assert-PatchFilePath $name }
+    } else {
+        $replacements = @(Get-ChildItem -LiteralPath $StagingDir -Force | Where-Object {
+            $_.Name -ine '.update-backup' -and $_.Name -ine '.update-staging'
+        } | ForEach-Object { $_.Name })
+        $affected = $replacements
+    }
+    New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
+
     # Phase 1: Move existing items into .update-backup (same volume)
-    foreach ($item in $stagedItems) {
-        $livePath = Join-Path $InstallDir $item.Name
+    foreach ($name in $affected) {
+        $livePath = Join-Path $InstallDir $name
         if (Test-Path -LiteralPath $livePath) {
-            $bakPath = Join-Path $backupDir $item.Name
+            $bakPath = Join-Path $backupDir $name
             Move-WithRetry -Src $livePath -Dst $bakPath -Retries $MaxMoveRetries
-            $backedUp.Add($item.Name)
+            $backedUp.Add($name)
         }
     }
 
     # Phase 2: Move (or cross-volume copy) staged new items into InstallDir
-    foreach ($item in $stagedItems) {
-        $dstPath = Join-Path $InstallDir $item.Name
-        Move-WithRetry -Src $item.FullName -Dst $dstPath -Retries $MaxMoveRetries
-        $placed.Add($item.Name)
+    foreach ($name in $replacements) {
+        $dstPath = Join-Path $InstallDir $name
+        Move-WithRetry -Src (Join-Path $StagingDir $name) -Dst $dstPath -Retries $MaxMoveRetries
+        $placed.Add($name)
     }
 
     # Phase 3: Cleanup backup, staging, and downloaded zip
@@ -1083,22 +1195,15 @@ try {
     }
 } catch {
     $errMsg = $_.Exception.Message
-    if ($ErrorLog) {
-        try {
-            $errDir = Split-Path -Parent $ErrorLog
-            if ($errDir) { New-Item -ItemType Directory -Path $errDir -Force | Out-Null }
-            [System.IO.File]::WriteAllText($ErrorLog, $errMsg, [System.Text.UTF8Encoding]::new($false))
-        } catch { }
-    }
 
     # Rollback placed items and restore original backup
+    $allRestored = $true
     foreach ($name in $placed) {
         $p = Join-Path $InstallDir $name
         if (Test-Path -LiteralPath $p) {
-            Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue
+            try { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction Stop } catch { $allRestored = $false }
         }
     }
-    $allRestored = $true
     foreach ($name in $backedUp) {
         $bak = Join-Path $backupDir $name
         $dst = Join-Path $InstallDir $name
@@ -1109,12 +1214,25 @@ try {
     if ($allRestored -and (Test-Path -LiteralPath $backupDir)) {
         Remove-Item -LiteralPath $backupDir -Recurse -Force -ErrorAction SilentlyContinue
     }
+    if (!$allRestored) { $errMsg += " Rollback was incomplete. Backup: $backupDir" }
+    if ($ErrorLog) {
+        try {
+            $errDir = Split-Path -Parent $ErrorLog
+            if ($errDir) { New-Item -ItemType Directory -Path $errDir -Force | Out-Null }
+            [System.IO.File]::WriteAllText($ErrorLog, $errMsg, [System.Text.UTF8Encoding]::new($false))
+        } catch { }
+    }
     $stagingRootFallback = Join-Path $InstallDir ".update-staging"
     if (Test-Path -LiteralPath $stagingRootFallback) {
         Remove-Item -LiteralPath $stagingRootFallback -Recurse -Force -ErrorAction SilentlyContinue
     }
+    if ($CleanupZip -and (Test-Path -LiteralPath $CleanupZip)) {
+        Remove-Item -LiteralPath $CleanupZip -Force -ErrorAction SilentlyContinue
+    }
 
-    if ($RelaunchExe -and (Test-Path -LiteralPath $RelaunchExe)) {
+    if ($FallbackExe -and (Test-Path -LiteralPath $FallbackExe)) {
+        Start-Process -FilePath $FallbackExe -WorkingDirectory (Split-Path -Parent $FallbackExe)
+    } elseif ($RelaunchExe -and (Test-Path -LiteralPath $RelaunchExe)) {
         Start-Process -FilePath $RelaunchExe -WorkingDirectory $InstallDir
     }
     exit 1
@@ -1128,9 +1246,23 @@ exit 0
 
     public void Dispose()
     {
-        if (_disposed) return;
-        _disposed = true;
-        CancelDownload();
+        PreparedUpdate? abandoned = null;
+        lock (_sync)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            CancelDownload();
+            if (_state.Status != "applying")
+            {
+                abandoned = _preparedUpdate;
+                _preparedUpdate = null;
+            }
+        }
         _http.Dispose();
+        if (abandoned != null)
+        {
+            TryDeleteDir(abandoned.StagingRoot);
+            TryDeleteFile(abandoned.ZipPath);
+        }
     }
 }
