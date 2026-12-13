@@ -30,7 +30,7 @@
         "toy",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 496,
       "frameHeight": 640,
@@ -86,7 +86,7 @@
         "dance",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 544,
       "frameHeight": 640,
@@ -141,7 +141,7 @@
       "tags": [
         "quota"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 604,
       "frameHeight": 656,
@@ -205,7 +205,7 @@
       "tags": [
         "quota"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 612,
       "frameHeight": 664,
@@ -269,7 +269,7 @@
       "tags": [
         "quota"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 556,
       "frameHeight": 636,
@@ -324,7 +324,7 @@
       "tags": [
         "quota"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 516,
       "frameHeight": 632,
@@ -379,7 +379,7 @@
       "tags": [
         "quota"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 572,
       "frameHeight": 628,
@@ -434,7 +434,7 @@
       "tags": [
         "quota"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 720,
       "frameHeight": 716,
@@ -509,7 +509,7 @@
         "afk_return",
         "funny"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 492,
       "frameHeight": 628,
@@ -566,7 +566,7 @@
         "ide",
         "pomo"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 488,
       "frameHeight": 636,
@@ -624,7 +624,7 @@
       "tags": [
         "festival"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 516,
       "frameHeight": 628,
@@ -680,7 +680,7 @@
         "magic",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 740,
       "frameHeight": 680,
@@ -745,7 +745,7 @@
         "magic",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 892,
       "frameHeight": 700,
@@ -829,7 +829,7 @@
         "idle_show",
         "afk"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 484,
       "frameHeight": 624,
@@ -886,7 +886,7 @@
         "afk",
         "sleep"
       ],
-      "fps": 24,
+      "fps": 13,
       "frameCount": 120,
       "frameWidth": 532,
       "frameHeight": 664,
@@ -945,7 +945,7 @@
         "patrol",
         "move"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 640,
       "frameHeight": 644,
@@ -953,8 +953,8 @@
       "pivotY": 634,
       "loop": false,
       "loopRange": [
-        14,
-        104
+        39,
+        55
       ],
       "canFlip": true,
       "defaultFacing": "left",
@@ -1014,7 +1014,7 @@
         "attention",
         "waiting"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 492,
       "frameHeight": 624,
@@ -1071,7 +1071,7 @@
         "move",
         "float"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 488,
       "frameHeight": 636,
@@ -1130,7 +1130,7 @@
         "interact",
         "playful"
       ],
-      "fps": 24,
+      "fps": 16,
       "frameCount": 120,
       "frameWidth": 584,
       "frameHeight": 680,
@@ -1186,7 +1186,7 @@
         "toy",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 536,
       "frameHeight": 652,
@@ -1241,7 +1241,7 @@
       "tags": [
         "land"
       ],
-      "fps": 30,
+      "fps": 18,
       "frameCount": 120,
       "frameWidth": 540,
       "frameHeight": 660,
@@ -1297,7 +1297,7 @@
         "magic",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 1032,
       "frameHeight": 720,
@@ -1398,7 +1398,7 @@
         "dance",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 508,
       "frameHeight": 640,
@@ -1455,7 +1455,7 @@
         "ai",
         "token"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 672,
       "frameHeight": 632,
@@ -1524,7 +1524,7 @@
         "summer",
         "funny"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 560,
       "frameHeight": 632,
@@ -1580,7 +1580,7 @@
         "lunch",
         "meal"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 488,
       "frameHeight": 632,
@@ -1637,7 +1637,7 @@
         "autumn",
         "feast"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 756,
       "frameHeight": 720,
@@ -1711,7 +1711,7 @@
         "festival",
         "meal"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 588,
       "frameHeight": 648,
@@ -1776,7 +1776,7 @@
         "morning",
         "meal"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 484,
       "frameHeight": 628,
@@ -1832,7 +1832,7 @@
         "dinner",
         "meal"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 708,
       "frameHeight": 632,
@@ -1897,7 +1897,7 @@
         "festival",
         "meal"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 520,
       "frameHeight": 628,
@@ -1955,7 +1955,7 @@
         "meal",
         "poor_joke"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 512,
       "frameHeight": 636,
@@ -2011,7 +2011,7 @@
         "festival",
         "meal"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 576,
       "frameHeight": 664,
@@ -2067,7 +2067,7 @@
         "snack",
         "winter"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 600,
       "frameHeight": 648,
@@ -2132,7 +2132,7 @@
         "festival",
         "meal"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 492,
       "frameHeight": 664,
@@ -2188,7 +2188,7 @@
         "snack",
         "summer"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 820,
       "frameHeight": 720,
@@ -2271,7 +2271,7 @@
         "festival",
         "meal"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 516,
       "frameHeight": 644,
@@ -2327,7 +2327,7 @@
         "birthday",
         "meal"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 632,
       "frameHeight": 664,
@@ -2392,7 +2392,7 @@
         "festival",
         "spring_season"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 612,
       "frameHeight": 632,
@@ -2457,7 +2457,7 @@
         "festival",
         "meal"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 496,
       "frameHeight": 640,
@@ -2513,7 +2513,7 @@
         "toy",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 784,
       "frameHeight": 700,
@@ -2588,7 +2588,7 @@
         "late_night",
         "afk"
       ],
-      "fps": 24,
+      "fps": 13,
       "frameCount": 120,
       "frameWidth": 560,
       "frameHeight": 636,
@@ -2645,7 +2645,7 @@
         "playful",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 552,
       "frameHeight": 720,
@@ -2710,7 +2710,7 @@
         "season",
         "playful"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 700,
       "frameHeight": 720,
@@ -2784,7 +2784,7 @@
         "snack",
         "afternoon"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 964,
       "frameHeight": 720,
@@ -2867,7 +2867,7 @@
         "showcase",
         "greet"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 572,
       "frameHeight": 664,
@@ -2923,7 +2923,7 @@
         "music",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 532,
       "frameHeight": 628,
@@ -2980,7 +2980,7 @@
         "ai",
         "searching"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 496,
       "frameHeight": 644,
@@ -3039,7 +3039,7 @@
         "work",
         "ai"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 668,
       "frameHeight": 640,
@@ -3107,7 +3107,7 @@
         "work",
         "ai"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 656,
       "frameHeight": 624,
@@ -3175,7 +3175,7 @@
         "work",
         "ai"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 504,
       "frameHeight": 632,
@@ -3236,7 +3236,7 @@
         "done",
         "pomo_done"
       ],
-      "fps": 24,
+      "fps": 16,
       "frameCount": 120,
       "frameWidth": 560,
       "frameHeight": 664,
@@ -3292,7 +3292,7 @@
         "idle",
         "default"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 492,
       "frameHeight": 628,
@@ -3357,7 +3357,7 @@
         "music",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 696,
       "frameHeight": 664,
@@ -3422,7 +3422,7 @@
         "magic",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 596,
       "frameHeight": 632,
@@ -3488,7 +3488,7 @@
         "late_night",
         "afk_return"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 552,
       "frameHeight": 660,
@@ -3544,7 +3544,7 @@
         "toy",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 624,
       "frameHeight": 648,
@@ -3610,7 +3610,7 @@
         "christmas",
         "celebrate"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 580,
       "frameHeight": 656,
@@ -3665,7 +3665,7 @@
       "tags": [
         "festival"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 544,
       "frameHeight": 664,
@@ -3720,7 +3720,7 @@
       "tags": [
         "season"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 636,
       "frameHeight": 628,
@@ -3784,7 +3784,7 @@
       "tags": [
         "festival"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 496,
       "frameHeight": 664,
@@ -3839,7 +3839,7 @@
       "tags": [
         "festival"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 488,
       "frameHeight": 684,
@@ -3895,7 +3895,7 @@
         "festival",
         "variant"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 492,
       "frameHeight": 720,
@@ -3950,7 +3950,7 @@
       "tags": [
         "festival"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 860,
       "frameHeight": 652,
@@ -4024,7 +4024,7 @@
         "festival",
         "variant"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 620,
       "frameHeight": 664,
@@ -4089,7 +4089,7 @@
         "festival",
         "celebrate"
       ],
-      "fps": 24,
+      "fps": 16,
       "frameCount": 120,
       "frameWidth": 1108,
       "frameHeight": 720,
@@ -4190,7 +4190,7 @@
         "festival",
         "spring_season"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 744,
       "frameHeight": 660,
@@ -4255,7 +4255,7 @@
         "showcase",
         "theme"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 552,
       "frameHeight": 632,
@@ -4311,7 +4311,7 @@
         "magic",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 744,
       "frameHeight": 708,
@@ -4386,7 +4386,7 @@
         "dinner",
         "meal_ask"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 796,
       "frameHeight": 656,
@@ -4450,7 +4450,7 @@
       "tags": [
         "morning"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 484,
       "frameHeight": 628,
@@ -4507,7 +4507,7 @@
         "winter",
         "feast"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 672,
       "frameHeight": 632,
@@ -4573,7 +4573,7 @@
         "ai",
         "mutter"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 968,
       "frameHeight": 632,
@@ -4651,7 +4651,7 @@
         "combo_4",
         "angry"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 488,
       "frameHeight": 632,
@@ -4708,7 +4708,7 @@
         "combo_1",
         "greet"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 508,
       "frameHeight": 636,
@@ -4765,7 +4765,7 @@
         "combo_3",
         "shy"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 504,
       "frameHeight": 628,
@@ -4823,7 +4823,7 @@
         "combo_2",
         "happy"
       ],
-      "fps": 24,
+      "fps": 16,
       "frameCount": 120,
       "frameWidth": 508,
       "frameHeight": 664,
@@ -4879,7 +4879,7 @@
         "morning",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 504,
       "frameHeight": 636,
@@ -4937,7 +4937,7 @@
         "greet",
         "polite"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 488,
       "frameHeight": 628,
@@ -4993,7 +4993,7 @@
         "season",
         "playful"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 1280,
       "frameHeight": 676,
@@ -5086,7 +5086,7 @@
         "gaming",
         "funny"
       ],
-      "fps": 24,
+      "fps": 16,
       "frameCount": 120,
       "frameWidth": 532,
       "frameHeight": 664,
@@ -5143,7 +5143,7 @@
         "combo_4",
         "impatient"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 496,
       "frameHeight": 636,
@@ -5199,7 +5199,7 @@
         "mutter",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 496,
       "frameHeight": 640,
@@ -5255,7 +5255,7 @@
         "mutter",
         "ide"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 488,
       "frameHeight": 628,
@@ -5311,7 +5311,7 @@
         "mutter",
         "afk"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 528,
       "frameHeight": 632,
@@ -5366,7 +5366,7 @@
       "tags": [
         "festival"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 580,
       "frameHeight": 648,
@@ -5421,7 +5421,7 @@
       "tags": [
         "festival"
       ],
-      "fps": 24,
+      "fps": 16,
       "frameCount": 120,
       "frameWidth": 516,
       "frameHeight": 664,
@@ -5477,7 +5477,7 @@
         "toy",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 556,
       "frameHeight": 664,
@@ -5533,7 +5533,7 @@
         "festival",
         "funny"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 596,
       "frameHeight": 628,
@@ -5599,7 +5599,7 @@
         "spring_season",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 1280,
       "frameHeight": 664,
@@ -5692,7 +5692,7 @@
         "move",
         "funny"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 568,
       "frameHeight": 628,
@@ -5752,7 +5752,7 @@
         "error",
         "startled"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 504,
       "frameHeight": 652,
@@ -5808,7 +5808,7 @@
         "season",
         "funny"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 1280,
       "frameHeight": 720,
@@ -5908,7 +5908,7 @@
       "tags": [
         "drag"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 488,
       "frameHeight": 648,
@@ -5966,7 +5966,7 @@
       "tags": [
         "festival"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 740,
       "frameHeight": 648,
@@ -6030,7 +6030,7 @@
       "tags": [
         "festival"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 732,
       "frameHeight": 720,
@@ -6105,7 +6105,7 @@
         "sedentary",
         "pomo_done"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 480,
       "frameHeight": 628,
@@ -6161,7 +6161,7 @@
         "dance",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 15,
       "frameCount": 120,
       "frameWidth": 528,
       "frameHeight": 632,
@@ -6218,7 +6218,7 @@
         "ai",
         "pomo"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 496,
       "frameHeight": 632,
@@ -6277,7 +6277,7 @@
         "toy",
         "idle_show"
       ],
-      "fps": 24,
+      "fps": 14,
       "frameCount": 120,
       "frameWidth": 624,
       "frameHeight": 640,

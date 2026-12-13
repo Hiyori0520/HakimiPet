@@ -1,4 +1,5 @@
 import type { ActionDef } from '../types';
+import { resolveNaturalPuppetDurationMs } from './animationTiming';
 
 export type PuppetGestureName =
   | 'hop'
@@ -811,7 +812,7 @@ function puppetToActionDef(spec: PuppetActionSpec): ActionDef {
     category: spec.category,
     tags: spec.tags,
     fps: 60,
-    frameCount: Math.max(60, Math.round(spec.durationMs / 16.67)),
+    frameCount: Math.max(60, Math.round(resolveNaturalPuppetDurationMs(spec.durationMs) / 16.67)),
     frameWidth: 510,
     frameHeight: 640,
     pixelRatio: 2,

@@ -71,7 +71,7 @@ const QUOTA_LINE_CAT: Record<number, LineCategory> = {
   0: 'quota_0',
 };
 
-const MIN_WORK_ACTION_DWELL_MS = 3_200;
+const MIN_WORK_ACTION_DWELL_MS = 3_800;
 const CONTEXT_REACT_COOLDOWN_MS = 12_000;
 
 export class PetDirector {
@@ -1144,8 +1144,8 @@ export class PetDirector {
 
       const patrolAction = this.pickPool('patrol', EVENT_ACTION_POOLS.patrol);
       const flip = dir > 0;
-      const speedPxPerSec =
-        (patrolAction === 'patrol_run' ? 185 : patrolAction === 'patrol_float' ? 130 : 112) * dpi;
+      const baseSpeedPxPerSec =
+        (patrolAction === 'patrol_run' ? 124 : patrolAction === 'patrol_float' ? 82 : 74) * dpi;
 
       // Wait for sprite sheet decode before sliding the window so the pet never glides in an idle pose
       const ok = await this.engine.play(patrolAction, { mode: 'hold', flipped: flip });
@@ -1175,9 +1175,10 @@ export class PetDirector {
         if (seq !== this.patrolSeq || this.busyState !== 'patrol') return;
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
         lastTs = now;
-        elapsedSec += dt;
+        const speedScale = this.engine.getPlaybackSpeed();
+        elapsedSec += dt * speedScale;
 
-        posX += dir * speedPxPerSec * dt;
+        posX += dir * baseSpeedPxPerSec * speedScale * dt;
         const arrived = dir > 0 ? posX >= targetX : posX <= targetX;
         const clampedX = Math.max(minX, Math.min(maxX, Math.round(arrived ? targetX : posX)));
         const progress = Math.max(0, Math.min(1, Math.abs(clampedX - startX) / totalDx));
@@ -1194,7 +1195,7 @@ export class PetDirector {
         } else {
           const smoothT = progress * progress * (3 - 2 * progress);
           baseY = startBaseY + (floatTargetY - startBaseY) * smoothT;
-          const bob = bobAmp > 0 ? Math.sin(elapsedSec * 4.2) * bobAmp * Math.sin(progress * Math.PI) : 0;
+          const bob = bobAmp > 0 ? Math.sin(elapsedSec * 2.8) * bobAmp * Math.sin(progress * Math.PI) : 0;
           nextY = Math.max(minY, Math.min(maxY, Math.round(baseY + bob)));
         }
 
@@ -1520,7 +1521,7 @@ export class PetDirector {
   private scheduleWorkRotate(): void {
     this.clearWorkRotateTimer();
     if (this.paused || this.dndHidden || this.edgeDock !== 'none') return;
-    const delayMs = 9_500 + Math.random() * 6_000;
+    const delayMs = 11_500 + Math.random() * 6_500;
     this.workRotateTimer = window.setTimeout(() => {
       this.workRotateTimer = null;
       if (this.paused || this.dndHidden || this.edgeDock !== 'none') return;

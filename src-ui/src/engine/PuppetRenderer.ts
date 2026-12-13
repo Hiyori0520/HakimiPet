@@ -124,7 +124,7 @@ interface PuppetParams {
 
 interface ActiveGesture {
   name: PuppetGestureName;
-  born: number;
+  elapsedMs: number;
   ms: number;
   run: (p: number, add: PuppetParams, t: number) => void;
 }
@@ -217,7 +217,7 @@ const GESTURE_DEFS: Record<
   { ms: number; run: (p: number, a: PuppetParams, t: number) => void }
 > = {
   hop: {
-    ms: 620,
+    ms: 780,
     run(p, a) {
       a.bob -= 56 * hump(p);
       a.squash += p < 0.16 ? -0.08 * hump(p / 0.16) : p > 0.84 ? -0.06 * hump((1 - p) / 0.16) : 0.032;
@@ -225,7 +225,7 @@ const GESTURE_DEFS: Record<
     },
   },
   bounce: {
-    ms: 1120,
+    ms: 1420,
     run(p, a) {
       const q = (p * 2) % 1;
       const big = p < 0.5 ? 1 : 0.62;
@@ -235,38 +235,38 @@ const GESTURE_DEFS: Record<
     },
   },
   shiver: {
-    ms: 700,
+    ms: 880,
     run(p, a, t) {
-      a.shiftX += Math.sin(t * 70) * 3.4 * (1 - p);
+      a.shiftX += Math.sin(t * 42) * 3.0 * (1 - p);
     },
   },
   nod: {
-    ms: 740,
+    ms: 980,
     run(p, a) {
       a.nod += 8.5 * Math.sin(p * Math.PI * 4) * (1 - p * 0.4);
     },
   },
   shake: {
-    ms: 780,
+    ms: 1040,
     run(p, a) {
       a.head += 0.095 * Math.sin(p * Math.PI * 6) * (1 - p);
       a.lookX += 0.75 * Math.sin(p * Math.PI * 6) * (1 - p);
     },
   },
   earFlick: {
-    ms: 340,
+    ms: 440,
     run(p, a) {
       a.earR += 0.3 * hump(p);
     },
   },
   earFlickL: {
-    ms: 340,
+    ms: 440,
     run(p, a) {
       a.earL -= 0.3 * hump(p);
     },
   },
   tailSwish: {
-    ms: 1050,
+    ms: 1360,
     run(p, a) {
       const e = hump(p);
       a.tailAmp += 0.48 * e;
@@ -274,7 +274,7 @@ const GESTURE_DEFS: Record<
     },
   },
   lookAround: {
-    ms: 2400,
+    ms: 3050,
     run(p, a) {
       const e = Math.min(1, Math.min(p, 1 - p) * 5);
       a.lookX += Math.sin(p * Math.PI * 3) * 0.9 * e;
@@ -283,7 +283,7 @@ const GESTURE_DEFS: Record<
     },
   },
   gasp: {
-    ms: 520,
+    ms: 680,
     run(p, a) {
       const e = hump(p);
       a.squash += 0.068 * e;
@@ -293,19 +293,19 @@ const GESTURE_DEFS: Record<
     },
   },
   squish: {
-    ms: 460,
+    ms: 600,
     run(p, a) {
       a.squash -= 0.085 * hump(p);
     },
   },
   pop: {
-    ms: 320,
+    ms: 440,
     run(p, a) {
       a.squash += 0.036 * Math.sin(p * Math.PI * 2) * (1 - p);
     },
   },
   drift: {
-    ms: 4200,
+    ms: 5000,
     run(p, a) {
       const e = hump(p);
       a.shiftY -= 32 * e;
@@ -316,7 +316,7 @@ const GESTURE_DEFS: Record<
     },
   },
   flop: {
-    ms: 880,
+    ms: 1120,
     run(p, a) {
       const e = hump(p);
       a.squash -= 0.068 * e;
@@ -479,7 +479,7 @@ export class PuppetRenderer {
     const def = GESTURE_DEFS[name];
     if (!def) return;
     this.gestures = this.gestures.filter((g) => g.name !== name);
-    this.gestures.push({ name, born: performance.now(), ms: def.ms, run: def.run });
+    this.gestures.push({ name, elapsedMs: 0, ms: def.ms, run: def.run });
   }
 
   async activate(spec: PuppetActionSpec): Promise<boolean> {
@@ -537,12 +537,12 @@ export class PuppetRenderer {
 
     // Crossfade between consecutive Live2D poses
     if (this.fade < 1) {
-      this.fade = Math.min(1, this.fade + dt / 0.22);
+      this.fade = Math.min(1, this.fade + dt / 0.3);
       if (this.fade >= 1) this.prevPose = null;
     }
 
     // Smooth cursor gaze
-    const gazeRate = 1 - Math.exp(-dt * 7);
+    const gazeRate = 1 - Math.exp(-dt * 5.2);
     this.cursorSmoothX = lerp(this.cursorSmoothX, this.cursorTargetX, gazeRate);
     this.cursorSmoothY = lerp(this.cursorSmoothY, this.cursorTargetY, gazeRate);
 
@@ -563,22 +563,22 @@ export class PuppetRenderer {
     this.target.hairLift = motion.hairLift ?? 0.08 + fl * 0.38;
     this.target.hairWave = motion.hairWave ?? 1.6 + fl * 1.15;
     this.target.kick = motion.kick ?? fl * 1.1;
-    this.target.bob = Math.sin(t * 1.5) * (1.5 + fl * 7.5);
+    this.target.bob = Math.sin(t * 1.2) * (1.5 + fl * 7.5);
     if (motion.bounce && motion.bounceRate) {
-      this.target.bob -= Math.abs(Math.sin(t * motion.bounceRate * Math.PI)) * motion.bounce;
+      this.target.bob -= Math.abs(Math.sin(t * motion.bounceRate * 0.72 * Math.PI)) * motion.bounce;
     }
-    this.target.breath = (motion.breath ?? 1) * (Math.sin(t * 2) * 0.5 + 0.5) * 2.2;
+    this.target.breath = (motion.breath ?? 1) * (Math.sin(t * 1.5) * 0.5 + 0.5) * 2.2;
     if (motion.squeeze) {
-      this.target.squash = motion.squeeze * (Math.sin(t * 3.4) * 0.5 + 0.5);
+      this.target.squash = motion.squeeze * (Math.sin(t * 2.3) * 0.5 + 0.5);
     }
     if (motion.sway) {
-      this.target.head += Math.sin(t * 1.3) * motion.sway;
+      this.target.head += Math.sin(t * 1.0) * motion.sway;
     }
     if (motion.nodRate && motion.nodSize) {
-      this.target.nod = Math.sin(t * motion.nodRate * 6.283) * motion.nodSize;
+      this.target.nod = Math.sin(t * motion.nodRate * 0.72 * 6.283) * motion.nodSize;
     }
     if (motion.lookSweep) {
-      this.target.lookX = Math.sin(t * 2) * motion.lookSweep;
+      this.target.lookX = Math.sin(t * 1.35) * motion.lookSweep;
     } else if (!motion.noBlink) {
       // Natural eye & subtle head tracking toward user's cursor
       const lx = flipped ? -this.cursorSmoothX : this.cursorSmoothX;
@@ -587,25 +587,26 @@ export class PuppetRenderer {
       this.target.head += lx * 0.032;
     }
     if (motion.wobble) {
-      this.target.rot += Math.sin(t * 5.5) * motion.wobble;
-      this.target.head += Math.sin(t * 7) * motion.wobble * 0.6;
+      this.target.rot += Math.sin(t * 3.8) * motion.wobble;
+      this.target.head += Math.sin(t * 4.8) * motion.wobble * 0.6;
     }
     if (motion.shake) {
-      this.target.shiftX = Math.sin(t * 64) * motion.shake;
+      this.target.shiftX = Math.sin(t * 42) * motion.shake;
     }
 
-    // Gesture additives
-    const nowMs = performance.now();
+    // Gesture additives (stepped by dt so gestures stay in sync with pause & animationSpeed)
+    const dtMs = dt * 1000;
     const add: PuppetParams = { ...REST_PARAMS };
     for (const k of PARAM_KEYS) add[k] = 0;
     this.gestures = this.gestures.filter((g) => {
-      const p = (nowMs - g.born) / g.ms;
+      g.elapsedMs += dtMs;
+      const p = g.elapsedMs / g.ms;
       if (p >= 1) return false;
       g.run(p, add, t);
       return true;
     });
 
-    const smoothRate = 1 - Math.exp(-dt * 6.5);
+    const smoothRate = 1 - Math.exp(-dt * 5.0);
     for (const k of PARAM_KEYS) {
       this.P[k] = lerp(this.P[k], this.target[k], smoothRate);
     }
@@ -614,9 +615,9 @@ export class PuppetRenderer {
     for (const k of PARAM_KEYS) {
       out[k] = this.P[k] + add[k];
     }
-    out.ahoge += Math.sin(t * 2.3) * 0.016;
-    out.skirt += Math.sin(t * 1.15) * 0.9;
-    this.tailPhase = (this.tailPhase + dt * Math.max(0, out.tailFreq) * 6.283) % 6.283;
+    out.ahoge += Math.sin(t * 1.75) * 0.016;
+    out.skirt += Math.sin(t * 0.92) * 0.9;
+    this.tailPhase = (this.tailPhase + dt * Math.max(0, out.tailFreq) * 0.72 * 6.283) % 6.283;
     out.tailPhase = this.tailPhase;
     out.opacity = clamp(1 + add.opacity, 0, 1);
 
@@ -626,19 +627,19 @@ export class PuppetRenderer {
       this.blinkStage = 1;
       this.blinkClock = 0;
       this.doubleBlink = Math.random() < 0.18;
-      this.nextBlink = rand(2.1, 5.6);
+      this.nextBlink = rand(2.4, 5.8);
     }
     if (this.blinkStage === 1) {
       this.blinkClock += dt;
-      this.blink = clamp(this.blinkClock / 0.06, 0, 1);
-      if (this.blinkClock >= 0.1) {
+      this.blink = clamp(this.blinkClock / 0.075, 0, 1);
+      if (this.blinkClock >= 0.12) {
         this.blinkStage = 2;
         this.blinkClock = 0;
       }
     } else if (this.blinkStage === 2) {
       this.blinkClock += dt;
-      this.blink = 1 - clamp(this.blinkClock / 0.1, 0, 1);
-      if (this.blinkClock >= 0.1) {
+      this.blink = 1 - clamp(this.blinkClock / 0.12, 0, 1);
+      if (this.blinkClock >= 0.12) {
         if (this.doubleBlink) {
           this.doubleBlink = false;
           this.blinkStage = 1;
@@ -1219,12 +1220,12 @@ export class PuppetRenderer {
       const hl = W.hairL[i];
       const hr = W.hairR[i];
       if (hl) {
-        q.x += hl * (P.hairSwayL + P.hairWave * Math.sin(q.y * 0.021 + t * 1.15) + P.hairWave * 0.5 * Math.sin(q.y * 0.047 - t * 0.8) - spreadFar);
-        q.y -= hl * (liftFar + P.hairWave * 0.35 * Math.sin(q.x * 0.03 + t * 0.9));
+        q.x += hl * (P.hairSwayL + P.hairWave * Math.sin(q.y * 0.021 + t * 0.92) + P.hairWave * 0.5 * Math.sin(q.y * 0.047 - t * 0.64) - spreadFar);
+        q.y -= hl * (liftFar + P.hairWave * 0.35 * Math.sin(q.x * 0.03 + t * 0.72));
       }
       if (hr) {
-        q.x += hr * (P.hairSwayR + P.hairWave * Math.sin(q.y * 0.023 + t * 1.05 + 1.6) + P.hairWave * 0.5 * Math.sin(q.y * 0.05 - t * 0.7 + 2.2) + spreadFar);
-        q.y -= hr * (liftFar + P.hairWave * 0.35 * Math.sin(q.x * 0.03 + t * 0.85 + 1));
+        q.x += hr * (P.hairSwayR + P.hairWave * Math.sin(q.y * 0.023 + t * 0.84 + 1.6) + P.hairWave * 0.5 * Math.sin(q.y * 0.05 - t * 0.56 + 2.2) + spreadFar);
+        q.y -= hr * (liftFar + P.hairWave * 0.35 * Math.sin(q.x * 0.03 + t * 0.68 + 1));
       }
       if (W.earL[i] && L.earPivotL) rotateAround(q, L.earPivotL[0], L.earPivotL[1], P.earL * W.earL[i]);
       if (W.earR[i] && L.earPivotR) rotateAround(q, L.earPivotR[0], L.earPivotR[1], P.earR * W.earR[i]);
@@ -1233,8 +1234,8 @@ export class PuppetRenderer {
         q.x += W.skirt[i] * P.skirt;
         q.y -= W.skirt[i] * P.hairLift * 3;
       }
-      if (W.legL[i]) q.x += W.legL[i] * P.kick * Math.sin(t * 5.5);
-      if (W.legR[i]) q.x += W.legR[i] * P.kick * Math.sin(t * 5.5 + Math.PI);
+      if (W.legL[i]) q.x += W.legL[i] * P.kick * Math.sin(t * 3.6);
+      if (W.legR[i]) q.x += W.legR[i] * P.kick * Math.sin(t * 3.6 + Math.PI);
       if (W.chest[i]) q.y -= W.chest[i] * P.breath;
       if (W.face[i]) {
         q.x += W.face[i] * P.lookX * 6;

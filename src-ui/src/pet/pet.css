@@ -2029,6 +2029,21 @@ body,
   gap: 5px;
 }
 
+.ctx-scale-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ctx-drawer-sublabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
 .ctx-scale-row {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

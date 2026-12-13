@@ -1524,6 +1524,44 @@ input[type='range'] {
   align-items: start;
 }
 
+.sliders-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.speed-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.speed-preset-btn {
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-input-bg);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.speed-preset-btn:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-tint-bg);
+  color: var(--text-primary);
+}
+
+.speed-preset-btn.active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
 .toggles-col {
   display: flex;
   flex-direction: column;

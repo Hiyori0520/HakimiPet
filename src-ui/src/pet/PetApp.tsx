@@ -11,6 +11,7 @@ import type {
   WindowGeometry,
 } from '../types';
 import { SpriteEngine, type PetHitZone } from '../engine/SpriteEngine';
+import { clampAnimationSpeed, DEFAULT_ANIMATION_SPEED } from '../engine/animationTiming';
 import { PetDirector } from '../director/PetDirector';
 import { DEFAULT_CUSTOM_PERSONA } from '../director/personas';
 import { postToHost, subscribeHostMessages, uiAssetUrl } from '../bridge/hostBridge';
@@ -48,6 +49,7 @@ export const PetApp: React.FC = () => {
   const [dragging, setDragging] = useState(false);
   const [hudVisible, setHudVisible] = useState(true);
   const [scale, setScale] = useState(0.82);
+  const [animationSpeed, setAnimationSpeed] = useState(DEFAULT_ANIMATION_SPEED);
   const [persona, setPersona] = useState<PersonaId>('genki_default');
   const [customPersona, setCustomPersona] = useState<CustomPersonaConfig>(DEFAULT_CUSTOM_PERSONA);
   const [chatterSettings, setChatterSettings] = useState<ChatterSettings>({
@@ -359,6 +361,11 @@ export const PetApp: React.FC = () => {
           engine.setScale(msg.scale);
           scaleRef.current = msg.scale;
           setScale(msg.scale);
+          {
+            const speed = clampAnimationSpeed(msg.animationSpeed ?? DEFAULT_ANIMATION_SPEED);
+            engine.setPlaybackSpeed(speed);
+            setAnimationSpeed(speed);
+          }
           setGravityEnabled(msg.gravityEnabled);
           director.setGravity(msg.gravityEnabled);
           setPaused(msg.paused);
@@ -437,6 +444,12 @@ export const PetApp: React.FC = () => {
           scaleRef.current = msg.scale;
           setScale(msg.scale);
           break;
+        case 'setAnimationSpeed': {
+          const speed = clampAnimationSpeed(msg.speed);
+          engine.setPlaybackSpeed(speed);
+          setAnimationSpeed(speed);
+          break;
+        }
         case 'setGravity':
           setGravityEnabled(msg.enabled);
           director.setGravity(msg.enabled);
@@ -688,6 +701,13 @@ export const PetApp: React.FC = () => {
     postToHost({ type: 'setScale', scale: nextScale });
   };
 
+  const handleSetAnimationSpeed = (nextSpeed: number) => {
+    const clamped = clampAnimationSpeed(nextSpeed);
+    setAnimationSpeed(clamped);
+    engineRef.current?.setPlaybackSpeed(clamped);
+    postToHost({ type: 'setAnimationSpeed', speed: clamped });
+  };
+
   const handleToggleHud = () => {
     const next = !hudVisible;
     setHudVisible(next);
@@ -864,6 +884,7 @@ export const PetApp: React.FC = () => {
           themeId={themeId}
           customThemeColor={customThemeColor}
           scale={scale}
+          animationSpeed={animationSpeed}
           hudVisible={hudVisible}
           gravityEnabled={gravityEnabled}
           paused={paused}
@@ -885,6 +906,7 @@ export const PetApp: React.FC = () => {
           onChangePersona={handleChangePersona}
           onChangeTheme={handleChangeTheme}
           onSetScale={handleSetScale}
+          onSetAnimationSpeed={handleSetAnimationSpeed}
           onToggleHud={handleToggleHud}
           onToggleGravity={handleToggleGravity}
           onTogglePaused={handleTogglePaused}

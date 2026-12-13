@@ -188,7 +188,7 @@ async function processOne(fileName, canonical) {
       sourceFile: fileName,
       category: meta.category,
       tags: meta.tags || [],
-      fps: meta.fps || 24,
+      fps: meta.fps || 15,
       frameCount: TOTAL_FRAMES,
       frameWidth: outFW,
       frameHeight: outFH,

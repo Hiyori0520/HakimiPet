@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ActionDef, ActionManifest } from '../types';
 import { assetUrl } from '../bridge/hostBridge';
 import { getPuppetSpec, PUPPET_ACTION_DEFS } from '../engine/puppetCatalog';
+import { clampAnimationSpeed, normalizeSpriteAction } from '../engine/animationTiming';
 import { PuppetRenderer } from '../engine/PuppetRenderer';
 
 interface GalleryTabProps {
+  animationSpeed?: number;
   onPlayOnPet: (actionId: string, bubble?: string) => void;
 }
 
@@ -38,7 +40,7 @@ const CATEGORY_ORDER = [
   'core',
 ];
 
-export const GalleryTab: React.FC<GalleryTabProps> = ({ onPlayOnPet }) => {
+export const GalleryTab: React.FC<GalleryTabProps> = ({ animationSpeed = 1, onPlayOnPet }) => {
   const [manifest, setManifest] = useState<ActionManifest | null>(null);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState('all');
@@ -56,9 +58,11 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({ onPlayOnPet }) => {
   const frameFloatRef = useRef(0);
   const playingRef = useRef(true);
   const flippedRef = useRef(false);
+  const animationSpeedRef = useRef(clampAnimationSpeed(animationSpeed));
 
   playingRef.current = playing;
   flippedRef.current = flipped;
+  animationSpeedRef.current = clampAnimationSpeed(animationSpeed);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +73,7 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({ onPlayOnPet }) => {
         const merged: ActionManifest = {
           ...m,
           actions: [
-            ...m.actions.map((a) => ({ ...a, kind: 'sprite' as const })),
+            ...m.actions.map((a) => normalizeSpriteAction(a)),
             ...PUPPET_ACTION_DEFS,
           ],
         };
@@ -148,7 +152,7 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({ onPlayOnPet }) => {
           const tick = (now: number) => {
             if (cancelled || !puppetRef.current) return;
             rafId = requestAnimationFrame(tick);
-            const dt = playingRef.current ? Math.min(0.08, (now - lastTs) / 1000) : 0;
+            const dt = playingRef.current ? Math.min(0.08, (now - lastTs) / 1000) * animationSpeedRef.current : 0;
             lastTs = now;
             puppetRef.current.stepAndDraw(dt, cssW / 2, cssH - 12, 0.68, dpr, flippedRef.current, 0.5);
           };
@@ -247,7 +251,8 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({ onPlayOnPet }) => {
           const dt = Math.min(0.1, (now - lastTs) / 1000);
           lastTs = now;
           if (playingRef.current) {
-            frameFloatRef.current = (frameFloatRef.current + dt * selected.fps) % selected.frameCount;
+            frameFloatRef.current =
+              (frameFloatRef.current + dt * selected.fps * animationSpeedRef.current) % selected.frameCount;
           }
           const idx = Math.floor(frameFloatRef.current);
           drawFrame(selected, idx, loaded);
@@ -456,7 +461,8 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({ onPlayOnPet }) => {
                     <>
                       <div className="preview-specs">
                         <span>
-                          帧数：{frameIdx + 1}/{selected.frameCount} ({selected.fps}fps)
+                          帧数：{frameIdx + 1}/{selected.frameCount} (
+                          {Math.round(selected.fps * clampAnimationSpeed(animationSpeed) * 10) / 10}fps)
                         </span>
                         <span>
                           单帧：{selected.frameWidth}×{selected.frameHeight} ({selected.sheets.length} 页)

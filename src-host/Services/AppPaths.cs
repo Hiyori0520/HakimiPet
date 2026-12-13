@@ -73,6 +73,7 @@ public sealed class AppPaths
 public sealed class PetSettings
 {
     public double Scale { get; set; } = 0.82;
+    public double AnimationSpeed { get; set; } = 1.0;
     public bool GravityEnabled { get; set; } = true;
     public bool Paused { get; set; } = false;
     public string Persona { get; set; } = "genki_default";
@@ -169,6 +170,7 @@ public sealed class PetSettings
             var loaded = JsonSerializer.Deserialize<PetSettings>(json);
             if (loaded != null)
             {
+                loaded.AnimationSpeed = loaded.AnimationSpeed <= 0 ? 1.0 : Math.Clamp(loaded.AnimationSpeed, 0.5, 1.5);
                 settings = loaded;
                 return true;
             }

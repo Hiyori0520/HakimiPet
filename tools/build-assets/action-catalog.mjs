@@ -8,6 +8,7 @@ export const ACTION_META = {
     id: 'idle_breathe',
     category: 'core',
     tags: ['idle', 'default'],
+    fps: 14,
     loop: true,
     weight: 0,
   },
@@ -74,7 +75,7 @@ export const ACTION_META = {
     id: 'land_squash',
     category: 'physics',
     tags: ['land'],
-    fps: 30,
+    fps: 18,
     weight: 0,
   },
   '原地左转奔跑': {
@@ -83,7 +84,7 @@ export const ACTION_META = {
     tags: ['patrol', 'move'],
     canFlip: true,
     defaultFacing: 'left',
-    loopRange: [14, 104],
+    loopRange: [39, 55],
     weight: 0,
   },
   '原地漂浮踏步': {
@@ -305,6 +306,7 @@ export const ACTION_META = {
     category: 'routine',
     tags: ['late_night', 'afk', 'sleep'],
     timeSlot: 'late_night',
+    fps: 13,
     loopRange: [24, 96],
     weight: 1,
   },

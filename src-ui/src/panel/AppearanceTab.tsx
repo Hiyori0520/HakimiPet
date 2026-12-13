@@ -1,6 +1,7 @@
 import React from 'react';
 import type { EdgeDock, PanelSettingsDto } from '../types';
 import { getThemePreset, THEME_PRESETS } from '../theme/themes';
+import { ANIMATION_SPEED_PRESETS, MAX_ANIMATION_SPEED, MIN_ANIMATION_SPEED } from '../engine/animationTiming';
 
 interface AppearanceTabProps {
   settings: PanelSettingsDto;
@@ -107,17 +108,48 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
       <div className="panel-card">
         <div className="card-title">桌宠外观与窗口行为</div>
         <div className="behavior-grid">
-          <label className="field-group">
-            <span>角色缩放比例：{Math.round(settings.scale * 100)}%</span>
-            <input
-              type="range"
-              min={0.55}
-              max={1.25}
-              step={0.02}
-              value={settings.scale}
-              onChange={(e) => onUpdateSettings({ scale: Number(e.target.value) })}
-            />
-          </label>
+          <div className="sliders-col">
+            <label className="field-group">
+              <span>角色缩放比例：{Math.round(settings.scale * 100)}%</span>
+              <input
+                type="range"
+                min={0.55}
+                max={1.25}
+                step={0.02}
+                value={settings.scale}
+                onChange={(e) => onUpdateSettings({ scale: Number(e.target.value) })}
+              />
+            </label>
+
+            <div className="field-group">
+              <label className="field-group">
+                <span>动作播放速度：{Number((settings.animationSpeed ?? 1).toFixed(2))}x</span>
+                <input
+                  type="range"
+                  min={MIN_ANIMATION_SPEED}
+                  max={MAX_ANIMATION_SPEED}
+                  step={0.05}
+                  value={settings.animationSpeed ?? 1}
+                  onChange={(e) => onUpdateSettings({ animationSpeed: Number(e.target.value) })}
+                />
+              </label>
+              <div className="speed-preset-row">
+                {ANIMATION_SPEED_PRESETS.map((sp) => (
+                  <button
+                    key={sp.shortLabel}
+                    type="button"
+                    className={`speed-preset-btn${Math.abs((settings.animationSpeed ?? 1) - sp.value) < 0.03 ? ' active' : ''}`}
+                    onClick={() => onUpdateSettings({ animationSpeed: sp.value })}
+                  >
+                    {sp.label}
+                  </button>
+                ))}
+              </div>
+              <div className="card-desc">
+                已按原始动作节奏校准至自然帧率（默认 1.0x），可按个人喜好微调舒缓或轻快
+              </div>
+            </div>
+          </div>
 
           <div className="toggles-col">
             <label className="switch-label">

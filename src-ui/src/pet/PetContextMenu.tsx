@@ -13,6 +13,7 @@ import type {
 import { getAllPersonas, getPersona } from '../director/personas';
 import { getThemePreset, THEME_PRESETS } from '../theme/themes';
 import { PUPPET_ACTIONS } from '../engine/puppetCatalog';
+import { ANIMATION_SPEED_PRESETS } from '../engine/animationTiming';
 import { moodStickerUrl, resolveMoodSticker } from '../utils/moodSticker';
 import { computeEdgeMetrics } from './StatusHud';
 
@@ -26,6 +27,7 @@ interface PetContextMenuProps {
   themeId: ThemeId;
   customThemeColor: string;
   scale: number;
+  animationSpeed: number;
   hudVisible: boolean;
   gravityEnabled: boolean;
   paused: boolean;
@@ -45,6 +47,7 @@ interface PetContextMenuProps {
   onChangePersona: (persona: PersonaId) => void;
   onChangeTheme: (themeId: ThemeId, customColor: string) => void;
   onSetScale: (scale: number) => void;
+  onSetAnimationSpeed: (speed: number) => void;
   onToggleHud: () => void;
   onToggleGravity: () => void;
   onTogglePaused: () => void;
@@ -349,6 +352,7 @@ export const PetContextMenu: React.FC<PetContextMenuProps> = ({
   themeId,
   customThemeColor,
   scale,
+  animationSpeed,
   hudVisible,
   gravityEnabled,
   paused,
@@ -367,6 +371,7 @@ export const PetContextMenu: React.FC<PetContextMenuProps> = ({
   onChangePersona,
   onChangeTheme,
   onSetScale,
+  onSetAnimationSpeed,
   onToggleHud,
   onToggleGravity,
   onTogglePaused,
@@ -826,17 +831,40 @@ export const PetContextMenu: React.FC<PetContextMenuProps> = ({
           )}
 
           {drawer === 'scale' && (
-            <div className="ctx-drawer-panel ctx-scale-row">
-              {SCALES.map((s) => (
-                <button
-                  key={s.label}
-                  type="button"
-                  className={`ctx-mini-chip${Math.abs(scale - s.value) < 0.03 ? ' active' : ''}`}
-                  onClick={() => onSetScale(s.value)}
-                >
-                  {s.label}
-                </button>
-              ))}
+            <div className="ctx-drawer-panel ctx-scale-panel">
+              <div className="ctx-drawer-sublabel">
+                <span>角色缩放</span>
+                <span>{Math.round(scale * 100)}%</span>
+              </div>
+              <div className="ctx-scale-row">
+                {SCALES.map((s) => (
+                  <button
+                    key={s.label}
+                    type="button"
+                    className={`ctx-mini-chip${Math.abs(scale - s.value) < 0.03 ? ' active' : ''}`}
+                    onClick={() => onSetScale(s.value)}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+              <div className="ctx-drawer-sublabel">
+                <span>动作速度</span>
+                <span>{Number(animationSpeed.toFixed(2))}x</span>
+              </div>
+              <div className="ctx-scale-row">
+                {ANIMATION_SPEED_PRESETS.map((sp) => (
+                  <button
+                    key={sp.shortLabel}
+                    type="button"
+                    className={`ctx-mini-chip${Math.abs(animationSpeed - sp.value) < 0.03 ? ' active' : ''}`}
+                    title={sp.label}
+                    onClick={() => onSetAnimationSpeed(sp.value)}
+                  >
+                    {sp.shortLabel}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>

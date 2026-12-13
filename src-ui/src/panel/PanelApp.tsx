@@ -24,6 +24,7 @@ import './panel.css';
 
 const DEFAULT_SETTINGS: PanelSettingsDto = {
   scale: 0.82,
+  animationSpeed: 1.0,
   gravityEnabled: true,
   paused: false,
   persona: 'genki_default',
@@ -384,6 +385,7 @@ export const PanelApp: React.FC = () => {
 
         {tab === 'gallery' && (
           <GalleryTab
+            animationSpeed={settings.animationSpeed}
             onPlayOnPet={(actionId, bubble) => postPanelMessage({ type: 'playAction', actionId, bubble })}
           />
         )}

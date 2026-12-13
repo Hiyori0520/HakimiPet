@@ -46,6 +46,7 @@ public sealed class PetWindow : Window
     private bool _dndHidden;
     private string _lastSenseKey = "";
     private readonly List<(Forms.ToolStripMenuItem Item, double Value)> _scaleItems = new();
+    private readonly List<(Forms.ToolStripMenuItem Item, double Value)> _speedItems = new();
 
     private Forms.ToolStripMenuItem _gravityItem = null!;
     private Forms.ToolStripMenuItem _pauseItem = null!;
@@ -816,6 +817,7 @@ public sealed class PetWindow : Window
                         type = "init",
                         geometry = BuildGeometry(),
                         scale = _settings.Scale,
+                        animationSpeed = _settings.AnimationSpeed,
                         gravityEnabled = _settings.GravityEnabled,
                         paused = _settings.Paused,
                         persona = _settings.Persona,
@@ -1000,6 +1002,18 @@ public sealed class PetWindow : Window
                         _settings.Scale = Math.Clamp(val, 0.55, 1.35);
                         _settings.Save(_paths.ConfigPath);
                         foreach (var pair in _scaleItems) pair.Item.Checked = Math.Abs(pair.Value - _settings.Scale) < 0.02;
+                        _panelWindow?.SendSettingsSync();
+                    }
+                    break;
+                }
+
+                case "setAnimationSpeed":
+                {
+                    if (root.TryGetProperty("speed", out var sp) && sp.TryGetDouble(out var val))
+                    {
+                        _settings.AnimationSpeed = Math.Round(Math.Clamp(val, 0.5, 1.5), 2);
+                        _settings.Save(_paths.ConfigPath);
+                        foreach (var pair in _speedItems) pair.Item.Checked = Math.Abs(pair.Value - _settings.AnimationSpeed) < 0.03;
                         _panelWindow?.SendSettingsSync();
                     }
                     break;
@@ -1369,6 +1383,38 @@ public sealed class PetWindow : Window
             scaleMenu.DropDownItems.Add(item);
         }
         menu.Items.Add(scaleMenu);
+
+        var speedMenu = new Forms.ToolStripMenuItem("动作速度");
+        var speeds = new (string Label, double Value)[]
+        {
+            ("舒缓 (0.75x)", 0.75),
+            ("轻柔 (0.85x)", 0.85),
+            ("自然 (1.0x)", 1.00),
+            ("轻快 (1.2x)", 1.20),
+            ("活力 (1.4x)", 1.40),
+        };
+        _speedItems.Clear();
+        foreach (var (label, val) in speeds)
+        {
+            var item = new Forms.ToolStripMenuItem(label)
+            {
+                Checked = Math.Abs(_settings.AnimationSpeed - val) < 0.03,
+            };
+            _speedItems.Add((item, val));
+            item.Click += (_, _) =>
+            {
+                _settings.AnimationSpeed = val;
+                _settings.Save(_paths.ConfigPath);
+                foreach (var pair in _speedItems) pair.Item.Checked = Math.Abs(pair.Value - val) < 0.03;
+                Dispatcher.Invoke(() =>
+                {
+                    SendToUi(new { type = "setAnimationSpeed", speed = val });
+                    _panelWindow?.SendSettingsSync();
+                });
+            };
+            speedMenu.DropDownItems.Add(item);
+        }
+        menu.Items.Add(speedMenu);
 
         _gravityItem = new Forms.ToolStripMenuItem("重力吸附任务栏")
         {
@@ -2123,6 +2169,12 @@ public sealed class PetWindow : Window
             _settings.Scale = Math.Clamp(scVal, 0.5, 1.35);
             foreach (var pair in _scaleItems) pair.Item.Checked = Math.Abs(pair.Value - _settings.Scale) < 0.02;
             SendToUi(new { type = "setScale", scale = _settings.Scale });
+        }
+        if (patch.TryGetProperty("animationSpeed", out var asp) && asp.TryGetDouble(out var aspVal))
+        {
+            _settings.AnimationSpeed = Math.Round(Math.Clamp(aspVal, 0.5, 1.5), 2);
+            foreach (var pair in _speedItems) pair.Item.Checked = Math.Abs(pair.Value - _settings.AnimationSpeed) < 0.03;
+            SendToUi(new { type = "setAnimationSpeed", speed = _settings.AnimationSpeed });
         }
         if (patch.TryGetProperty("gravityEnabled", out var gr) && (gr.ValueKind == JsonValueKind.True || gr.ValueKind == JsonValueKind.False))
         {

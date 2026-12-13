@@ -1,5 +1,11 @@
 import type { ActionDef, ActionManifest } from '../types';
 import { assetUrl } from '../bridge/hostBridge';
+import {
+  clampAnimationSpeed,
+  DEFAULT_ANIMATION_SPEED,
+  normalizeSpriteAction,
+  resolveNaturalPuppetDurationMs,
+} from './animationTiming';
 import { getPuppetSpec, PUPPET_ACTION_DEFS, type PuppetActionSpec, type PuppetGestureName } from './puppetCatalog';
 import { PuppetRenderer } from './PuppetRenderer';
 
@@ -260,6 +266,7 @@ export class SpriteEngine {
   private cssHeight = 460;
   private dpr = 1;
   private renderScale = 0.82;
+  private playbackSpeed = DEFAULT_ANIMATION_SPEED;
   private anchorX = 260;
   private anchorY = 446;
 
@@ -306,10 +313,11 @@ export class SpriteEngine {
     if (!res.ok) throw new Error(`Failed to fetch manifest.json (${res.status})`);
     const manifest = (await res.json()) as ActionManifest;
     this.actionMap.clear();
-    for (const a of manifest.actions) {
-      a.kind = 'sprite';
-      this.actionMap.set(a.id, a);
-    }
+    manifest.actions = manifest.actions.map((raw) => {
+      const normalized = normalizeSpriteAction(raw);
+      this.actionMap.set(normalized.id, normalized);
+      return normalized;
+    });
 
     // Load Live2D puppet rig manifest (51 dynamic poses) alongside the 100 sprite actions
     if (this.puppet) {
@@ -369,6 +377,14 @@ export class SpriteEngine {
 
   getScale(): number {
     return this.renderScale;
+  }
+
+  getPlaybackSpeed(): number {
+    return this.playbackSpeed;
+  }
+
+  setPlaybackSpeed(speed: number): void {
+    this.playbackSpeed = clampAnimationSpeed(speed);
   }
 
   setScale(scale: number): void {
@@ -496,7 +512,8 @@ export class SpriteEngine {
       this.currentMode = 'once';
     }
     if (this.activePuppetSpec) {
-      this.puppetElapsedMs = Math.max(this.puppetElapsedMs, this.activePuppetSpec.durationMs - 220);
+      const targetDurationMs = resolveNaturalPuppetDurationMs(this.activePuppetSpec.durationMs);
+      this.puppetElapsedMs = Math.max(this.puppetElapsedMs, targetDurationMs - 260);
     }
   }
 
@@ -672,12 +689,15 @@ export class SpriteEngine {
       this.rafId = requestAnimationFrame(tick);
       const dt = Math.min(0.1, (now - this.lastTs) / 1000);
       this.lastTs = now;
+      const speed = this.playbackSpeed;
 
       if (this.activePuppetSpec && this.puppet) {
-        this.puppet.stepAndDraw(dt, this.anchorX, this.anchorY, this.renderScale, this.dpr, this.flipped);
+        const effDt = dt * speed;
+        this.puppet.stepAndDraw(effDt, this.anchorX, this.anchorY, this.renderScale, this.dpr, this.flipped);
         if (!this.holding && this.currentMode === 'once') {
-          this.puppetElapsedMs += dt * 1000;
-          if (this.puppetElapsedMs >= this.activePuppetSpec.durationMs) {
+          this.puppetElapsedMs += effDt * 1000;
+          const targetDurationMs = resolveNaturalPuppetDurationMs(this.activePuppetSpec.durationMs);
+          if (this.puppetElapsedMs >= targetDurationMs) {
             const cb = this.onCompleteCb;
             this.onCompleteCb = null;
             cb?.();
@@ -688,7 +708,7 @@ export class SpriteEngine {
 
       if (!this.current) return;
       const act = this.current.action;
-      this.frameFloat += dt * act.fps;
+      this.frameFloat += dt * act.fps * speed;
 
       if (this.holding && act.loopRange) {
         const [loopStart, loopEnd] = act.loopRange;

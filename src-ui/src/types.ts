@@ -342,6 +342,7 @@ export interface UpdateAvailableInfo {
 
 export interface PanelSettingsDto {
   scale: number;
+  animationSpeed: number;
   gravityEnabled: boolean;
   paused: boolean;
   persona: PersonaId;
@@ -400,6 +401,7 @@ export type HostToUiMessage =
       type: 'init';
       geometry: WindowGeometry;
       scale: number;
+      animationSpeed?: number;
       gravityEnabled: boolean;
       paused: boolean;
       persona?: PersonaId;
@@ -422,6 +424,7 @@ export type HostToUiMessage =
   | { type: 'cursor'; x: number; y: number; insideWindow: boolean }
   | { type: 'playAction'; actionId: string; bubble?: string }
   | { type: 'setScale'; scale: number }
+  | { type: 'setAnimationSpeed'; speed: number }
   | { type: 'setGravity'; enabled: boolean }
   | { type: 'setPaused'; paused: boolean }
   | { type: 'setEdgeDock'; side: EdgeDock }
@@ -477,6 +480,7 @@ export type UiToHostMessage =
   | { type: 'aiChatterResult'; requestId: string; text: string | null }
   | { type: 'setTheme'; themeId: ThemeId; customThemeColor: string }
   | { type: 'setScale'; scale: number }
+  | { type: 'setAnimationSpeed'; speed: number }
   | { type: 'setGravity'; enabled: boolean }
   | { type: 'setPaused'; paused: boolean }
   | { type: 'setFullscreenDnd'; enabled: boolean }

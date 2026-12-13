@@ -306,6 +306,7 @@ public sealed class PanelWindow : Window
     private object BuildPanelSettingsDto() => new
     {
         scale = _settings.Scale,
+        animationSpeed = _settings.AnimationSpeed,
         gravityEnabled = _settings.GravityEnabled,
         paused = _settings.Paused,
         persona = _settings.Persona,
