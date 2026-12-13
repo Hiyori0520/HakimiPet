@@ -184,6 +184,9 @@ public sealed class EngineSnapshot
     [JsonIgnore]
     public bool HasIdeBridge { get; set; }
 
+    [JsonIgnore]
+    public bool UsesStructuredCompletion { get; set; }
+
     public EngineSnapshot ShallowClone() => (EngineSnapshot)MemberwiseClone();
 }
 

@@ -44,6 +44,7 @@ public sealed class DshMonitor : IAgentMonitor
             ActivityLabel = (detected || procRunning) ? "待机中" : "未运行",
             UpdatedAtMs = nowMs,
             SourceDetail = "~/.dsh/projcache",
+            UsesStructuredCompletion = true,
         };
 
         if (!snap.Detected) return snap;

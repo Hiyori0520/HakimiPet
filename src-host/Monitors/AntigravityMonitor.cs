@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using HakimiPet.Host.Services;
 
 namespace HakimiPet.Host.Monitors;
@@ -36,6 +37,93 @@ public sealed class AntigravityMonitor : IAgentMonitor
 
     private static readonly long MinValidResetMs = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
 
+    private const int MaxScannedConversations = 8;
+    private const int TranscriptTailBytes = 256 * 1024;
+    private const long NonTerminalStaleTimeoutMs = 10 * 60 * 1000L;
+    private const long BackgroundTaskStaleTimeoutMs = 20 * 60 * 1000L;
+    private const long WaitingForUserStaleTimeoutMs = 30 * 60 * 1000L;
+    private const long SubagentHandoffGraceMs = 60 * 1000L;
+    private const long RecentCompletionWindowMs = 10 * 60 * 1000L;
+    private const long RecentErrorWindowMs = 60 * 1000L;
+
+    private static readonly Regex BgTaskIdRegex = new(
+        @"task id:\s*([^\s\r\n""']+)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex SubagentConvIdRegex = new(
+        @"""conversationId""\s*:\s*""([^""]+)""",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex SysMsgSenderRegex = new(
+        @"\bsender=([^\s\r\n]+)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex SubagentCanceledRegex = new(
+        @"Subagent\s+""([^""]+)""",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex UuidLikeRegex = new(
+        @"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+        RegexOptions.Compiled);
+
+    private static readonly HashSet<string> MetaTools = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "update_focus",
+        "update_steps",
+    };
+
+    private sealed class ConvHeaderInfo
+    {
+        public bool IsSubagent { get; init; }
+        public string? InitialTitle { get; init; }
+    }
+
+    private sealed class PlannerToolCallInfo
+    {
+        public string Name { get; init; } = "";
+        public bool IsDaemon { get; init; }
+        public bool IsTimer { get; init; }
+    }
+
+    private sealed class ParsedTranscriptTail
+    {
+        public string ConvId { get; init; } = "";
+        public string FilePath { get; init; } = "";
+        public string BrainConvDir { get; init; } = "";
+        public long LastWriteTicksUtc { get; init; }
+        public long LastWriteMs { get; init; }
+        public long FileLength { get; init; }
+        public bool IsSubagent { get; init; }
+        public string? Model { get; set; }
+        public string? Title { get; set; }
+        public long LastInputTokens { get; set; }
+        public long LastOutputTokens { get; set; }
+
+        public int LastStepIndex { get; set; } = -1;
+        public string? LastStepType { get; set; }
+        public string? LastStepStatus { get; set; }
+        public string? LastStepCreatedAt { get; set; }
+        public bool LastPlannerHasToolCalls { get; set; }
+        public int PendingToolCallCount { get; set; }
+        public string? LastTool { get; set; }
+        public bool LastToolWasAskQuestion { get; set; }
+
+        public HashSet<string> OpenBackgroundTaskIds { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> OpenTimerTaskIds { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> OpenSubagentIds { get; } = new(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private sealed class ConversationEval
+    {
+        public bool IsRunning { get; init; }
+        public bool WaitingForUser { get; init; }
+        public bool IsCompletedTerminal { get; init; }
+        public bool IsErrorState { get; init; }
+        public string Activity { get; init; } = "idle";
+        public string? CurrentTool { get; init; }
+        public string? CompletedTurnKey { get; init; }
+    }
+
     private readonly string _antigravityDir;
     private readonly string _brainDir;
     private readonly Action? _onQuotaUpdated;
@@ -52,8 +140,10 @@ public sealed class AntigravityMonitor : IAgentMonitor
 
     private readonly object _pendingLock = new();
     private readonly Dictionary<string, string> _convTitles = new(StringComparer.OrdinalIgnoreCase);
-    private string? _lastActiveConvId;
-    private bool _wasRunningStandalone;
+    private readonly Dictionary<string, ConvHeaderInfo> _convHeaders = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ParsedTranscriptTail> _tailCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _seenCompletedTurns = new(StringComparer.OrdinalIgnoreCase);
+    private bool _baselinePrimed;
     private readonly List<PendingTaskItem> _standalonePending = new();
 
     public AntigravityMonitor(Action? onQuotaUpdated = null)
@@ -86,6 +176,7 @@ public sealed class AntigravityMonitor : IAgentMonitor
             ActivityLabel = procRunning ? "待机中" : "未运行",
             UpdatedAtMs = nowMs,
             SourceDetail = hasCli ? "agy CLI + transcript" : "transcript.jsonl",
+            UsesStructuredCompletion = true,
         };
 
         if (!snap.Detected) return snap;
@@ -386,157 +477,852 @@ public sealed class AntigravityMonitor : IAgentMonitor
 
         try
         {
-            var latestFile = Directory.EnumerateDirectories(_brainDir)
-                .Select(d => new
-                {
-                    ConvId = Path.GetFileName(d),
-                    Path = Path.Combine(d, ".system_generated", "logs", "transcript.jsonl")
-                })
-                .Where(x => File.Exists(x.Path))
-                .Select(x => new { x.ConvId, x.Path, LastWriteUtc = File.GetLastWriteTimeUtc(x.Path) })
-                .OrderByDescending(x => x.LastWriteUtc)
-                .FirstOrDefault();
-
-            if (latestFile == null) return;
-
-            var lastWriteMs = new DateTimeOffset(latestFile.LastWriteUtc, TimeSpan.Zero).ToUnixTimeMilliseconds();
-            var ageMs = nowMs - lastWriteMs;
-            snap.LastActivityAtMs = lastWriteMs;
-
-            var lines = MonitorHelpers.ReadTailLinesShared(latestFile.Path, 64 * 1024);
-            string? lastTool = null;
-            string? lastStepType = null;
-            string? lastStepStatus = null;
-            string? lastModel = null;
-            string? lastUserTitle = null;
-            long lastInputTokens = 0;
-            long lastOutputTokens = 0;
-
-            foreach (var line in lines)
+            var recentFiles = new List<(string ConvId, string BrainConvDir, string Path, DateTime LastWriteUtc, long Length)>();
+            foreach (var dir in Directory.EnumerateDirectories(_brainDir))
             {
+                var transcriptPath = Path.Combine(dir, ".system_generated", "logs", "transcript.jsonl");
                 try
                 {
-                    using var doc = JsonDocument.Parse(line);
-                    var el = doc.RootElement;
-                    var stepType = MonitorHelpers.GetString(el, "type");
-                    lastStepType = stepType ?? lastStepType;
-                    lastStepStatus = MonitorHelpers.GetString(el, "status") ?? lastStepStatus;
-
-                    if (stepType == "USER_INPUT")
-                    {
-                        var extracted = ExtractUserRequestTitle(MonitorHelpers.GetString(el, "content"));
-                        if (!string.IsNullOrEmpty(extracted)) lastUserTitle = extracted;
-                    }
-
-                    var model = MonitorHelpers.GetString(el, "model");
-                    if (!string.IsNullOrEmpty(model)) lastModel = model;
-
-                    var inp = MonitorHelpers.GetInt64(el, "input_tokens");
-                    if (inp.HasValue && inp.Value > 0) lastInputTokens = inp.Value;
-                    var outp = MonitorHelpers.GetInt64(el, "output_tokens");
-                    if (outp.HasValue && outp.Value > 0) lastOutputTokens = outp.Value;
-
-                    if (el.TryGetProperty("tool_calls", out var tc) && tc.ValueKind == JsonValueKind.Array)
-                    {
-                        foreach (var call in tc.EnumerateArray())
-                        {
-                            var name = MonitorHelpers.GetString(call, "name");
-                            if (!string.IsNullOrEmpty(name)) lastTool = name;
-                        }
-                    }
+                    var fi = new FileInfo(transcriptPath);
+                    if (!fi.Exists || fi.Length == 0) continue;
+                    recentFiles.Add((Path.GetFileName(dir), dir, transcriptPath, fi.LastWriteTimeUtc, fi.Length));
                 }
-                catch { /* skip broken line */ }
+                catch { /* ignore transient file race */ }
             }
 
-            string? convTitle = lastUserTitle;
-            lock (_pendingLock)
+            if (recentFiles.Count == 0)
             {
-                if (!string.IsNullOrEmpty(lastUserTitle))
-                {
-                    if (_convTitles.Count > 40) _convTitles.Clear();
-                    _convTitles[latestFile.ConvId] = lastUserTitle;
-                }
-                else if (_convTitles.TryGetValue(latestFile.ConvId, out var cachedTitle))
-                {
-                    convTitle = cachedTitle;
-                }
-            }
-            if (!string.IsNullOrEmpty(convTitle))
-            {
-                snap.CurrentTitle = convTitle;
-            }
-
-            if (!string.IsNullOrEmpty(lastModel))
-            {
-                snap.Model = lastModel;
-            }
-            if (lastInputTokens > 0)
-            {
-                snap.ContextUsed = lastInputTokens;
-                snap.LastTurnTokens = lastInputTokens + lastOutputTokens;
-            }
-
-            var convPrefix = $"agy:{latestFile.ConvId}:";
-            var isRunning = procRunning && (lastStepStatus == "RUNNING" || ageMs < 12_000);
-            if (isRunning)
-            {
-                snap.Connected = true;
-                snap.RunningCount = 1;
-                snap.CurrentTool = lastTool;
-                snap.ActiveSessionPrefixes.Add(convPrefix);
-                if (lastStepType == "CHECKPOINT")
-                    snap.Activity = "archiving";
-                else if (lastStepType == "ERROR_MESSAGE" || lastStepStatus == "ERROR")
-                    snap.Activity = "error";
-                else if (ageMs < 10_000 && !string.IsNullOrEmpty(lastTool))
-                    snap.Activity = MonitorHelpers.ClassifyTool(lastTool);
-                else
-                    snap.Activity = "thinking";
-                snap.ActivityLabel = MonitorHelpers.ActivityLabel(snap.Activity);
-                _lastActiveConvId = latestFile.ConvId;
-                _wasRunningStandalone = true;
-
-                // User resumed activity in this conversation: clear its previous completed notification
-                // while keeping other conversations' unread tasks visible (no disappear-then-resurrect flicker).
                 lock (_pendingLock)
                 {
-                    _standalonePending.RemoveAll(t => t.Id.StartsWith(convPrefix, StringComparison.OrdinalIgnoreCase));
+                    _baselinePrimed = true;
                     snap.PendingTasks.AddRange(_standalonePending);
                 }
+                return;
             }
-            else
+
+            recentFiles.Sort((a, b) => b.LastWriteUtc.CompareTo(a.LastWriteUtc));
+            if (recentFiles.Count > MaxScannedConversations)
             {
-                if (_wasRunningStandalone && _lastActiveConvId == latestFile.ConvId)
+                recentFiles.RemoveRange(MaxScannedConversations, recentFiles.Count - MaxScannedConversations);
+            }
+
+            var parsedList = new List<ParsedTranscriptTail>(recentFiles.Count);
+            var parsedById = new Dictionary<string, ParsedTranscriptTail>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var entry in recentFiles)
+            {
+                var parsed = GetOrParseTail(entry.ConvId, entry.BrainConvDir, entry.Path, entry.LastWriteUtc, entry.Length);
+                if (parsed == null) continue;
+                parsedList.Add(parsed);
+                parsedById[parsed.ConvId] = parsed;
+            }
+
+            if (parsedList.Count == 0) return;
+
+            var evals = new Dictionary<string, ConversationEval>(StringComparer.OrdinalIgnoreCase);
+            foreach (var tail in parsedList)
+            {
+                evals[tail.ConvId] = EvaluateConversationState(tail, parsedById, nowMs, procRunning, allowSubagentLookup: true);
+            }
+
+            int runningRoots = 0;
+            int runningSubagents = 0;
+            bool waitingForUser = false;
+            bool hasRecentError = false;
+            bool newlyCompleted = false;
+
+            string? bestActivity = null;
+            string? bestTool = null;
+            string? bestTitle = null;
+            string? bestModel = null;
+            long bestContextUsed = 0;
+            long bestLastTurnTokens = 0;
+            long latestActivityMs = 0;
+
+            ParsedTranscriptTail? fallbackRoot = null;
+
+            foreach (var tail in parsedList)
+            {
+                if (tail.LastWriteMs > latestActivityMs)
                 {
-                    _wasRunningStandalone = false;
-                    if (procRunning)
+                    latestActivityMs = tail.LastWriteMs;
+                }
+                if (!tail.IsSubagent && fallbackRoot == null)
+                {
+                    fallbackRoot = tail;
+                }
+
+                var eval = evals[tail.ConvId];
+                var convPrefix = $"agy:{tail.ConvId}:";
+                var convTitle = ResolveConversationTitle(tail);
+
+                if (eval.IsRunning)
+                {
+                    if (tail.IsSubagent)
                     {
+                        runningSubagents++;
+                    }
+                    else
+                    {
+                        runningRoots++;
+                        snap.ActiveSessionPrefixes.Add(convPrefix);
                         lock (_pendingLock)
                         {
                             _standalonePending.RemoveAll(t => t.Id.StartsWith(convPrefix, StringComparison.OrdinalIgnoreCase));
-                            _standalonePending.Add(new PendingTaskItem
-                            {
-                                Id = $"{convPrefix}{lastWriteMs}",
-                                EngineId = EngineId,
-                                EngineName = snap.Name,
-                                Title = convTitle ?? "Antigravity 任务已完成",
-                                CompletedAtMs = lastWriteMs,
-                                Ok = lastStepStatus != "ERROR",
-                            });
-                            if (_standalonePending.Count > 5) _standalonePending.RemoveAt(0);
                         }
-                        TriggerCliQuotaFetch(force: true);
+                    }
+
+                    if (eval.WaitingForUser) waitingForUser = true;
+
+                    var candidateActivity = tail.IsSubagent ? "delegating" : eval.Activity;
+                    if (bestActivity == null ||
+                        (!tail.IsSubagent && MonitorHelpers.ActivityPriority(candidateActivity) > MonitorHelpers.ActivityPriority(bestActivity)) ||
+                        (bestActivity == "delegating" && !tail.IsSubagent))
+                    {
+                        bestActivity = candidateActivity;
+                        bestTool = eval.CurrentTool;
+                        if (!string.IsNullOrEmpty(convTitle)) bestTitle = convTitle;
+                        if (!string.IsNullOrEmpty(tail.Model)) bestModel = tail.Model;
+                        if (tail.LastInputTokens > 0)
+                        {
+                            bestContextUsed = tail.LastInputTokens;
+                            bestLastTurnTokens = tail.LastInputTokens + tail.LastOutputTokens;
+                        }
                     }
                 }
-                lock (_pendingLock)
+                else if (eval.IsErrorState && !tail.IsSubagent)
                 {
-                    snap.PendingTasks.AddRange(_standalonePending);
+                    hasRecentError = true;
                 }
-                snap.Activity = procRunning ? "idle" : "offline";
-                snap.ActivityLabel = MonitorHelpers.ActivityLabel(snap.Activity);
+                else if (!tail.IsSubagent && eval.IsCompletedTerminal && !string.IsNullOrEmpty(eval.CompletedTurnKey))
+                {
+                    lock (_pendingLock)
+                    {
+                        if (!_baselinePrimed)
+                        {
+                            _seenCompletedTurns.Add(eval.CompletedTurnKey);
+                        }
+                        else if (_seenCompletedTurns.Add(eval.CompletedTurnKey))
+                        {
+                            if (procRunning && nowMs - tail.LastWriteMs < RecentCompletionWindowMs)
+                            {
+                                _standalonePending.RemoveAll(t => t.Id.StartsWith(convPrefix, StringComparison.OrdinalIgnoreCase));
+                                _standalonePending.Add(new PendingTaskItem
+                                {
+                                    Id = $"{convPrefix}s{tail.LastStepIndex}-{tail.LastWriteMs}",
+                                    EngineId = EngineId,
+                                    EngineName = snap.Name,
+                                    Title = convTitle ?? "Antigravity 任务已完成",
+                                    CompletedAtMs = tail.LastWriteMs,
+                                    Ok = true,
+                                });
+                                if (_standalonePending.Count > 5) _standalonePending.RemoveAt(0);
+                                newlyCompleted = true;
+                            }
+                        }
+                    }
+                }
             }
+
+            var metaSource = fallbackRoot ?? parsedList[0];
+            snap.LastActivityAtMs = latestActivityMs;
+            snap.CurrentTitle = bestTitle ?? ResolveConversationTitle(metaSource);
+            snap.Model = bestModel ?? metaSource.Model;
+            if (bestContextUsed > 0)
+            {
+                snap.ContextUsed = bestContextUsed;
+                snap.LastTurnTokens = bestLastTurnTokens;
+            }
+            else if (metaSource.LastInputTokens > 0)
+            {
+                snap.ContextUsed = metaSource.LastInputTokens;
+                snap.LastTurnTokens = metaSource.LastInputTokens + metaSource.LastOutputTokens;
+            }
+
+            snap.RunningCount = runningRoots;
+            snap.SubagentCount = runningSubagents;
+            snap.WaitingForUser = waitingForUser;
+
+            lock (_pendingLock)
+            {
+                _baselinePrimed = true;
+                snap.PendingTasks.AddRange(_standalonePending);
+            }
+
+            if (newlyCompleted)
+            {
+                TriggerCliQuotaFetch(force: true);
+            }
+
+            if (runningRoots > 0 || runningSubagents > 0)
+            {
+                snap.Connected = true;
+                snap.CurrentTool = bestTool;
+                snap.Activity = bestActivity ?? (runningSubagents > 0 ? "delegating" : "thinking");
+            }
+            else if (hasRecentError)
+            {
+                snap.Connected = procRunning;
+                snap.Activity = "error";
+            }
+            else
+            {
+                snap.Activity = procRunning ? "idle" : "offline";
+            }
+            snap.ActivityLabel = MonitorHelpers.ActivityLabel(snap.Activity);
         }
         catch { /* ignore */ }
+    }
+
+    private string? ResolveConversationTitle(ParsedTranscriptTail tail)
+    {
+        lock (_pendingLock)
+        {
+            if (!string.IsNullOrEmpty(tail.Title))
+            {
+                if (_convTitles.Count > 80) _convTitles.Clear();
+                _convTitles[tail.ConvId] = tail.Title;
+                return tail.Title;
+            }
+            if (_convTitles.TryGetValue(tail.ConvId, out var cachedTitle))
+            {
+                return cachedTitle;
+            }
+            if (_convHeaders.TryGetValue(tail.ConvId, out var hdr) && !string.IsNullOrEmpty(hdr.InitialTitle))
+            {
+                _convTitles[tail.ConvId] = hdr.InitialTitle;
+                return hdr.InitialTitle;
+            }
+        }
+        return null;
+    }
+
+    private ConvHeaderInfo GetOrReadHeaderInfo(string convId, string path)
+    {
+        lock (_pendingLock)
+        {
+            if (_convHeaders.TryGetValue(convId, out var existing)) return existing;
+        }
+
+        var isSubagent = false;
+        string? initialTitle = null;
+
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var sr = new StreamReader(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            var inspected = 0;
+            var sawUserInput = false;
+            var sawSubagentParentMsg = false;
+
+            while (inspected < 4)
+            {
+                var line = sr.ReadLine();
+                if (line == null) break;
+                var trimmed = line.Trim();
+                if (trimmed.Length == 0) continue;
+                inspected++;
+
+                try
+                {
+                    using var doc = JsonDocument.Parse(trimmed);
+                    var el = doc.RootElement;
+                    var type = MonitorHelpers.GetString(el, "type");
+                    var content = MonitorHelpers.GetString(el, "content");
+
+                    if (type == "USER_INPUT")
+                    {
+                        sawUserInput = true;
+                        initialTitle ??= ExtractUserRequestTitle(content);
+                    }
+                    else if (type == "SYSTEM_MESSAGE" && !string.IsNullOrEmpty(content))
+                    {
+                        var senderMatch = SysMsgSenderRegex.Match(content);
+                        if (senderMatch.Success && UuidLikeRegex.IsMatch(senderMatch.Groups[1].Value))
+                        {
+                            sawSubagentParentMsg = true;
+                        }
+                    }
+                }
+                catch { /* ignore broken header line */ }
+            }
+
+            isSubagent = !sawUserInput && sawSubagentParentMsg;
+        }
+        catch { /* ignore */ }
+
+        var info = new ConvHeaderInfo
+        {
+            IsSubagent = isSubagent,
+            InitialTitle = initialTitle,
+        };
+
+        lock (_pendingLock)
+        {
+            if (_convHeaders.Count > 120) _convHeaders.Clear();
+            _convHeaders[convId] = info;
+        }
+        return info;
+    }
+
+    private ParsedTranscriptTail? GetOrParseTail(string convId, string brainConvDir, string path, DateTime lastWriteUtc, long fileLength)
+    {
+        var ticks = lastWriteUtc.Ticks;
+        lock (_pendingLock)
+        {
+            if (_tailCache.TryGetValue(convId, out var cached) &&
+                cached.LastWriteTicksUtc == ticks &&
+                cached.FileLength == fileLength)
+            {
+                return cached;
+            }
+        }
+
+        var header = GetOrReadHeaderInfo(convId, path);
+        var lastWriteMs = new DateTimeOffset(lastWriteUtc, TimeSpan.Zero).ToUnixTimeMilliseconds();
+        var lines = MonitorHelpers.ReadTailLinesShared(path, TranscriptTailBytes);
+        if (lines.Count == 0) return null;
+
+        var parsed = new ParsedTranscriptTail
+        {
+            ConvId = convId,
+            FilePath = path,
+            BrainConvDir = brainConvDir,
+            LastWriteTicksUtc = ticks,
+            LastWriteMs = lastWriteMs,
+            FileLength = fileLength,
+            IsSubagent = header.IsSubagent,
+            Title = header.InitialTitle,
+        };
+
+        var lastPlannerToolCalls = new List<PlannerToolCallInfo>();
+        int completedResultsSincePlanner = 0;
+        int prevStepIndex = -1;
+
+        foreach (var line in lines)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(line);
+                var el = doc.RootElement;
+
+                var stepIndex = (int)(MonitorHelpers.GetInt64(el, "step_index") ?? -1);
+                if (stepIndex >= 0 && prevStepIndex >= 0 && stepIndex < prevStepIndex)
+                {
+                    // Compaction or server restart rolled back step_index: drop stale open tasks
+                    parsed.OpenBackgroundTaskIds.Clear();
+                    parsed.OpenTimerTaskIds.Clear();
+                    parsed.PendingToolCallCount = 0;
+                    lastPlannerToolCalls.Clear();
+                    completedResultsSincePlanner = 0;
+                }
+                if (stepIndex >= 0)
+                {
+                    prevStepIndex = stepIndex;
+                    parsed.LastStepIndex = stepIndex;
+                }
+
+                var stepType = MonitorHelpers.GetString(el, "type");
+                var stepStatus = MonitorHelpers.GetString(el, "status");
+                var createdAt = MonitorHelpers.GetString(el, "created_at");
+                var content = MonitorHelpers.GetString(el, "content");
+
+                if (!string.IsNullOrEmpty(stepType)) parsed.LastStepType = stepType;
+                if (!string.IsNullOrEmpty(stepStatus)) parsed.LastStepStatus = stepStatus;
+                if (!string.IsNullOrEmpty(createdAt)) parsed.LastStepCreatedAt = createdAt;
+
+                var model = MonitorHelpers.GetString(el, "model");
+                if (!string.IsNullOrEmpty(model)) parsed.Model = model;
+
+                var inp = MonitorHelpers.GetInt64(el, "input_tokens");
+                if (inp.HasValue && inp.Value > 0) parsed.LastInputTokens = inp.Value;
+                var outp = MonitorHelpers.GetInt64(el, "output_tokens");
+                if (outp.HasValue && outp.Value > 0) parsed.LastOutputTokens = outp.Value;
+
+                if (stepType == "USER_INPUT")
+                {
+                    var extracted = ExtractUserRequestTitle(content);
+                    if (!string.IsNullOrEmpty(extracted)) parsed.Title = extracted;
+                    parsed.OpenBackgroundTaskIds.Clear();
+                    parsed.OpenTimerTaskIds.Clear();
+                    parsed.OpenSubagentIds.Clear();
+                    parsed.PendingToolCallCount = 0;
+                    parsed.LastPlannerHasToolCalls = false;
+                    parsed.LastTool = null;
+                    parsed.LastToolWasAskQuestion = false;
+                    lastPlannerToolCalls.Clear();
+                    completedResultsSincePlanner = 0;
+                }
+                else if (stepType == "PLANNER_RESPONSE")
+                {
+                    lastPlannerToolCalls.Clear();
+                    completedResultsSincePlanner = 0;
+                    parsed.LastToolWasAskQuestion = false;
+
+                    string? preferredTool = null;
+                    string? fallbackTool = null;
+
+                    if (el.TryGetProperty("tool_calls", out var tc) && tc.ValueKind == JsonValueKind.Array && tc.GetArrayLength() > 0)
+                    {
+                        foreach (var call in tc.EnumerateArray())
+                        {
+                            var name = MonitorHelpers.GetString(call, "name") ?? "";
+                            if (string.IsNullOrEmpty(name)) continue;
+
+                            var isDaemon = false;
+                            var isTimer = name.Equals("schedule", StringComparison.OrdinalIgnoreCase);
+
+                            if (call.TryGetProperty("args", out var argsEl) && argsEl.ValueKind == JsonValueKind.Object)
+                            {
+                                isDaemon = IsTruthyArg(argsEl, "IsDaemon");
+
+                                if (name.Equals("manage_task", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    var action = ReadNormalizedArgString(argsEl, "Action");
+                                    var targetTid = ReadNormalizedArgString(argsEl, "TaskId");
+                                    if (!string.IsNullOrEmpty(action) &&
+                                        action.Contains("kill", StringComparison.OrdinalIgnoreCase) &&
+                                        !string.IsNullOrEmpty(targetTid))
+                                    {
+                                        parsed.OpenBackgroundTaskIds.Remove(targetTid);
+                                        parsed.OpenTimerTaskIds.Remove(targetTid);
+                                    }
+                                }
+                                else if (name.Equals("manage_subagents", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    var action = ReadNormalizedArgString(argsEl, "Action");
+                                    if (!string.IsNullOrEmpty(action) && action.Contains("kill_all", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        parsed.OpenSubagentIds.Clear();
+                                    }
+                                    else if (!string.IsNullOrEmpty(action) &&
+                                             action.Contains("kill", StringComparison.OrdinalIgnoreCase) &&
+                                             argsEl.TryGetProperty("ConversationIds", out var idsEl))
+                                    {
+                                        RemoveMentionedIds(idsEl.ToString(), parsed.OpenSubagentIds);
+                                    }
+                                }
+                                else if (name.Equals("send_message", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    var recipient = ReadNormalizedArgString(argsEl, "Recipient");
+                                    if (!string.IsNullOrEmpty(recipient) && UuidLikeRegex.IsMatch(recipient))
+                                    {
+                                        parsed.OpenSubagentIds.Add(recipient);
+                                    }
+                                }
+                            }
+
+                            lastPlannerToolCalls.Add(new PlannerToolCallInfo
+                            {
+                                Name = name,
+                                IsDaemon = isDaemon,
+                                IsTimer = isTimer,
+                            });
+
+                            if (MonitorHelpers.ClassifyTool(name) == "waiting")
+                            {
+                                parsed.LastToolWasAskQuestion = true;
+                                preferredTool = name;
+                            }
+                            else if (!MetaTools.Contains(name))
+                            {
+                                preferredTool = name;
+                            }
+                            else
+                            {
+                                fallbackTool ??= name;
+                            }
+                        }
+                    }
+
+                    parsed.LastPlannerHasToolCalls = lastPlannerToolCalls.Count > 0;
+                    parsed.PendingToolCallCount = lastPlannerToolCalls.Count;
+                    if (parsed.LastPlannerHasToolCalls)
+                    {
+                        parsed.LastTool = preferredTool ?? fallbackTool;
+                    }
+                }
+                else if (stepType == "GENERIC")
+                {
+                    if (parsed.PendingToolCallCount > 0) parsed.PendingToolCallCount--;
+                    var callIdx = completedResultsSincePlanner++;
+
+                    if (stepStatus == "RUNNING" && !string.IsNullOrEmpty(content))
+                    {
+                        var m = BgTaskIdRegex.Match(content);
+                        if (m.Success)
+                        {
+                            var tid = m.Groups[1].Value;
+                            var isDaemon = IsBackgroundCallDaemon(lastPlannerToolCalls, callIdx);
+                            var isTimer = IsBackgroundCallTimer(lastPlannerToolCalls, callIdx, content);
+
+                            if (!isDaemon)
+                            {
+                                if (isTimer) parsed.OpenTimerTaskIds.Add(tid);
+                                else parsed.OpenBackgroundTaskIds.Add(tid);
+                            }
+                        }
+                    }
+                    else if (stepStatus == "DONE" && !string.IsNullOrEmpty(content))
+                    {
+                        if (content.Contains("Created the following subagent", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var sm = SubagentConvIdRegex.Match(content);
+                            if (sm.Success)
+                            {
+                                parsed.OpenSubagentIds.Add(sm.Groups[1].Value);
+                            }
+                        }
+                        else if (content.Contains("cancelled", StringComparison.OrdinalIgnoreCase) ||
+                                 content.Contains("canceled", StringComparison.OrdinalIgnoreCase) ||
+                                 content.Contains("killed", StringComparison.OrdinalIgnoreCase))
+                        {
+                            RemoveMentionedIds(content, parsed.OpenBackgroundTaskIds);
+                            RemoveMentionedIds(content, parsed.OpenTimerTaskIds);
+                        }
+                    }
+                }
+                else if (stepType == "SYSTEM_MESSAGE" && !string.IsNullOrEmpty(content))
+                {
+                    if (content.Contains("All your background tasks have been stopped", StringComparison.OrdinalIgnoreCase))
+                    {
+                        parsed.OpenBackgroundTaskIds.Clear();
+                        parsed.OpenTimerTaskIds.Clear();
+                    }
+
+                    var senderMatch = SysMsgSenderRegex.Match(content);
+                    if (senderMatch.Success)
+                    {
+                        var sender = senderMatch.Groups[1].Value;
+                        parsed.OpenBackgroundTaskIds.Remove(sender);
+                        parsed.OpenTimerTaskIds.Remove(sender);
+                        parsed.OpenSubagentIds.Remove(sender);
+
+                        // Any non-system task/subagent wakeup cancels conditional timers
+                        if (!sender.Equals("system", StringComparison.OrdinalIgnoreCase))
+                        {
+                            parsed.OpenTimerTaskIds.Clear();
+                        }
+                    }
+
+                    var subCancelMatch = SubagentCanceledRegex.Match(content);
+                    if (subCancelMatch.Success)
+                    {
+                        parsed.OpenSubagentIds.Remove(subCancelMatch.Groups[1].Value);
+                    }
+                }
+                else if (stepType == "CHECKPOINT")
+                {
+                    parsed.PendingToolCallCount = 0;
+                }
+            }
+            catch { /* skip broken line */ }
+        }
+
+        lock (_pendingLock)
+        {
+            if (_tailCache.Count > 32) _tailCache.Clear();
+            _tailCache[convId] = parsed;
+        }
+        return parsed;
+    }
+
+    private ConversationEval EvaluateConversationState(
+        ParsedTranscriptTail tail,
+        Dictionary<string, ParsedTranscriptTail> parsedById,
+        long nowMs,
+        bool procRunning,
+        bool allowSubagentLookup)
+    {
+        if (!procRunning)
+        {
+            return new ConversationEval { IsRunning = false, Activity = "offline" };
+        }
+
+        var ageMs = Math.Max(0, nowMs - tail.LastWriteMs);
+        var hasOpenTasks = tail.OpenBackgroundTaskIds.Count > 0 || tail.OpenTimerTaskIds.Count > 0;
+        var hasOpenSubagents = tail.OpenSubagentIds.Count > 0;
+
+        var hasActiveBgTask = hasOpenTasks && GetMinBackgroundTaskAgeMs(tail, nowMs) < BackgroundTaskStaleTimeoutMs;
+        var hasActiveSubagent = allowSubagentLookup && hasOpenSubagents && HasAnyActiveSubagent(tail, parsedById, nowMs, ageMs);
+
+        // Explicitly canceled step -> not running, not completed
+        if (string.Equals(tail.LastStepStatus, "CANCELED", StringComparison.OrdinalIgnoreCase))
+        {
+            return new ConversationEval { IsRunning = false, Activity = "idle" };
+        }
+
+        // PLANNER_RESPONSE with NO tool calls
+        if (tail.LastStepType == "PLANNER_RESPONSE" &&
+            string.Equals(tail.LastStepStatus, "DONE", StringComparison.OrdinalIgnoreCase) &&
+            !tail.LastPlannerHasToolCalls)
+        {
+            if (hasActiveSubagent)
+            {
+                return new ConversationEval
+                {
+                    IsRunning = true,
+                    Activity = "delegating",
+                    CurrentTool = "invoke_subagent",
+                };
+            }
+            if (hasActiveBgTask)
+            {
+                return new ConversationEval
+                {
+                    IsRunning = true,
+                    Activity = "running",
+                    CurrentTool = "run_command",
+                };
+            }
+            if (hasOpenTasks || hasOpenSubagents)
+            {
+                // Waited on an async task/subagent that never reported back before timeout -> stale, NOT completed
+                return new ConversationEval { IsRunning = false, Activity = "idle" };
+            }
+
+            return new ConversationEval
+            {
+                IsRunning = false,
+                IsCompletedTerminal = true,
+                Activity = "idle",
+                CompletedTurnKey = $"{tail.ConvId}:s{tail.LastStepIndex}:{tail.LastStepCreatedAt ?? tail.LastWriteMs.ToString()}",
+            };
+        }
+
+        // PLANNER_RESPONSE WITH tool calls (tools currently executing, or waiting for user via ask_question)
+        if (tail.LastStepType == "PLANNER_RESPONSE" && tail.LastPlannerHasToolCalls)
+        {
+            if (tail.LastToolWasAskQuestion)
+            {
+                if (ageMs < WaitingForUserStaleTimeoutMs)
+                {
+                    return new ConversationEval
+                    {
+                        IsRunning = true,
+                        WaitingForUser = true,
+                        Activity = "waiting",
+                        CurrentTool = tail.LastTool ?? "ask_question",
+                    };
+                }
+                return new ConversationEval { IsRunning = false, Activity = "idle" };
+            }
+
+            if (ageMs < NonTerminalStaleTimeoutMs)
+            {
+                var act = MonitorHelpers.ClassifyTool(tail.LastTool);
+                return new ConversationEval
+                {
+                    IsRunning = true,
+                    WaitingForUser = act == "waiting",
+                    Activity = act,
+                    CurrentTool = tail.LastTool,
+                };
+            }
+            return new ConversationEval { IsRunning = false, Activity = "idle" };
+        }
+
+        // GENERIC RUNNING (background task just spawned, model about to proceed)
+        if (tail.LastStepType == "GENERIC" &&
+            string.Equals(tail.LastStepStatus, "RUNNING", StringComparison.OrdinalIgnoreCase))
+        {
+            if (GetMinBackgroundTaskAgeMs(tail, nowMs) < BackgroundTaskStaleTimeoutMs)
+            {
+                return new ConversationEval
+                {
+                    IsRunning = true,
+                    Activity = "running",
+                    CurrentTool = tail.LastTool ?? "run_command",
+                };
+            }
+            return new ConversationEval { IsRunning = false, Activity = "idle" };
+        }
+
+        // CHECKPOINT (compaction finished, model continuing)
+        if (tail.LastStepType == "CHECKPOINT")
+        {
+            if (ageMs < NonTerminalStaleTimeoutMs)
+            {
+                return new ConversationEval
+                {
+                    IsRunning = true,
+                    Activity = "archiving",
+                };
+            }
+            return new ConversationEval { IsRunning = false, Activity = "idle" };
+        }
+
+        // ERROR_MESSAGE (API/system error)
+        if (tail.LastStepType == "ERROR_MESSAGE")
+        {
+            if (ageMs < RecentErrorWindowMs)
+            {
+                return new ConversationEval
+                {
+                    IsRunning = false,
+                    IsErrorState = true,
+                    Activity = "error",
+                };
+            }
+            return new ConversationEval { IsRunning = false, Activity = "idle" };
+        }
+
+        // Non-terminal steps: USER_INPUT, GENERIC(DONE/ERROR/INVALID), SYSTEM_MESSAGE, or any RUNNING step
+        if (ageMs < NonTerminalStaleTimeoutMs || hasActiveBgTask || hasActiveSubagent)
+        {
+            if (tail.PendingToolCallCount > 0 && !string.IsNullOrEmpty(tail.LastTool))
+            {
+                var act = MonitorHelpers.ClassifyTool(tail.LastTool);
+                return new ConversationEval
+                {
+                    IsRunning = true,
+                    WaitingForUser = act == "waiting",
+                    Activity = act,
+                    CurrentTool = tail.LastTool,
+                };
+            }
+            if (hasActiveSubagent)
+            {
+                return new ConversationEval
+                {
+                    IsRunning = true,
+                    Activity = "delegating",
+                    CurrentTool = "invoke_subagent",
+                };
+            }
+            return new ConversationEval
+            {
+                IsRunning = true,
+                Activity = "thinking",
+            };
+        }
+
+        return new ConversationEval { IsRunning = false, Activity = "idle" };
+    }
+
+    private long GetMinBackgroundTaskAgeMs(ParsedTranscriptTail tail, long nowMs)
+    {
+        var minAge = Math.Max(0, nowMs - tail.LastWriteMs);
+        var tasksDir = Path.Combine(tail.BrainConvDir, ".system_generated", "tasks");
+        if (!Directory.Exists(tasksDir)) return minAge;
+
+        foreach (var tid in tail.OpenBackgroundTaskIds)
+        {
+            var slash = tid.LastIndexOf('/');
+            var taskName = slash >= 0 ? tid[(slash + 1)..] : tid;
+            if (string.IsNullOrWhiteSpace(taskName)) continue;
+            var logPath = Path.Combine(tasksDir, taskName + ".log");
+            try
+            {
+                if (File.Exists(logPath))
+                {
+                    var logMs = new DateTimeOffset(File.GetLastWriteTimeUtc(logPath), TimeSpan.Zero).ToUnixTimeMilliseconds();
+                    var logAge = Math.Max(0, nowMs - logMs);
+                    if (logAge < minAge) minAge = logAge;
+                }
+            }
+            catch { /* ignore */ }
+        }
+        return minAge;
+    }
+
+    private bool HasAnyActiveSubagent(
+        ParsedTranscriptTail parent,
+        Dictionary<string, ParsedTranscriptTail> parsedById,
+        long nowMs,
+        long parentAgeMs)
+    {
+        foreach (var subId in parent.OpenSubagentIds)
+        {
+            if (!parsedById.TryGetValue(subId, out var subTail))
+            {
+                var subDir = Path.Combine(_brainDir, subId);
+                var subPath = Path.Combine(subDir, ".system_generated", "logs", "transcript.jsonl");
+                try
+                {
+                    var fi = new FileInfo(subPath);
+                    if (fi.Exists && fi.Length > 0)
+                    {
+                        subTail = GetOrParseTail(subId, subDir, subPath, fi.LastWriteTimeUtc, fi.Length);
+                        if (subTail != null) parsedById[subId] = subTail;
+                    }
+                }
+                catch { /* ignore */ }
+            }
+
+            if (subTail == null)
+            {
+                // Subagent was just created and hasn't flushed its transcript yet
+                if (parentAgeMs < SubagentHandoffGraceMs) return true;
+                continue;
+            }
+
+            var subEval = EvaluateConversationState(subTail, parsedById, nowMs, procRunning: true, allowSubagentLookup: false);
+            if (subEval.IsRunning) return true;
+
+            // Keep parent delegating briefly during handoff after subagent finishes, before parent receives SYSTEM_MESSAGE
+            var subAgeMs = Math.Max(0, nowMs - subTail.LastWriteMs);
+            if (subEval.IsCompletedTerminal && subAgeMs < SubagentHandoffGraceMs)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool IsTruthyArg(JsonElement argsEl, string propName)
+    {
+        if (!argsEl.TryGetProperty(propName, out var v)) return false;
+        if (v.ValueKind == JsonValueKind.True) return true;
+        if (v.ValueKind == JsonValueKind.String)
+        {
+            var s = v.GetString()?.Trim().Trim('"');
+            return string.Equals(s, "true", StringComparison.OrdinalIgnoreCase);
+        }
+        return false;
+    }
+
+    private static string? ReadNormalizedArgString(JsonElement argsEl, string propName)
+    {
+        if (!argsEl.TryGetProperty(propName, out var v) || v.ValueKind != JsonValueKind.String) return null;
+        return v.GetString()?.Trim().Trim('"');
+    }
+
+    private static bool IsBackgroundCallDaemon(List<PlannerToolCallInfo> calls, int callIdx)
+    {
+        if (callIdx >= 0 && callIdx < calls.Count)
+        {
+            return calls[callIdx].IsDaemon;
+        }
+        var asyncCalls = calls.Where(c =>
+            c.Name.Equals("run_command", StringComparison.OrdinalIgnoreCase) ||
+            c.Name.Equals("schedule", StringComparison.OrdinalIgnoreCase)).ToList();
+        return asyncCalls.Count > 0 && asyncCalls.All(c => c.IsDaemon);
+    }
+
+    private static bool IsBackgroundCallTimer(List<PlannerToolCallInfo> calls, int callIdx, string content)
+    {
+        if (content.Contains("Task Description: Timer:", StringComparison.OrdinalIgnoreCase)) return true;
+        if (callIdx >= 0 && callIdx < calls.Count) return calls[callIdx].IsTimer;
+        return false;
+    }
+
+    private static void RemoveMentionedIds(string text, HashSet<string> ids)
+    {
+        if (ids.Count == 0 || string.IsNullOrEmpty(text)) return;
+        List<string>? toRemove = null;
+        foreach (var id in ids)
+        {
+            if (text.Contains(id, StringComparison.OrdinalIgnoreCase))
+            {
+                toRemove ??= new List<string>();
+                toRemove.Add(id);
+            }
+        }
+        if (toRemove != null)
+        {
+            foreach (var id in toRemove) ids.Remove(id);
+        }
     }
 
     private static string? ExtractUserRequestTitle(string? raw)

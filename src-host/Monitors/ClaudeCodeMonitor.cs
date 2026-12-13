@@ -47,6 +47,7 @@ public sealed class ClaudeCodeMonitor : IAgentMonitor
             ActivityLabel = procRunning ? "待机中" : "未运行",
             UpdatedAtMs = nowMs,
             SourceDetail = "~/.claude",
+            UsesStructuredCompletion = true,
         };
 
         if (!snap.Detected) return snap;
@@ -181,6 +182,10 @@ public sealed class ClaudeCodeMonitor : IAgentMonitor
                         if (type == "user" && root.TryGetProperty("message", out var uMsg))
                         {
                             hasError = false;
+                            lastStopReason = null;
+                            lastMsgId = null;
+                            hasThinking = false;
+                            lastTool = null;
                             if (uMsg.ValueKind == JsonValueKind.Object && uMsg.TryGetProperty("content", out var uc) && uc.ValueKind == JsonValueKind.String)
                             {
                                 var txt = uc.GetString()?.Trim();
@@ -191,7 +196,7 @@ public sealed class ClaudeCodeMonitor : IAgentMonitor
                         else if (type == "assistant" && root.TryGetProperty("message", out var aMsg) && aMsg.ValueKind == JsonValueKind.Object)
                         {
                             lastModel = MonitorHelpers.GetString(aMsg, "model") ?? lastModel;
-                            lastStopReason = MonitorHelpers.GetString(aMsg, "stop_reason") ?? lastStopReason;
+                            lastStopReason = MonitorHelpers.GetString(aMsg, "stop_reason");
                             lastMsgId = MonitorHelpers.GetString(aMsg, "id") ?? lastMsgId;
 
                             if (aMsg.TryGetProperty("usage", out var usage) && usage.ValueKind == JsonValueKind.Object)
@@ -237,9 +242,15 @@ public sealed class ClaudeCodeMonitor : IAgentMonitor
                     if (sessionLastTokens > 0) lastTurnTokens = sessionLastTokens;
                 }
 
-                // Active heuristics: written within 15s, or stopped with tool_use / user prompt waiting within 45s
-                var isActive = ageMs < 15_000
-                    || (ageMs < 45_000 && (lastType == "user" || lastStopReason == "tool_use" || lastType == "progress"));
+                // Structural active detection:
+                // - end_turn finishes immediately (no artificial delay)
+                // - user / progress / tool_use / streaming assistant (stop_reason=null) stays active up to 5m
+                var isInProgressStep = lastType == "user"
+                    || lastType == "progress"
+                    || lastStopReason == "tool_use"
+                    || (lastType == "assistant" && string.IsNullOrEmpty(lastStopReason));
+                var isActive = lastStopReason != "end_turn"
+                    && (isInProgressStep ? ageMs < 5 * 60 * 1000L : ageMs < 15_000);
 
                 if (isActive)
                 {
@@ -267,7 +278,7 @@ public sealed class ClaudeCodeMonitor : IAgentMonitor
                 else if (lastStopReason == "end_turn" && !string.IsNullOrEmpty(lastMsgId))
                 {
                     var key = $"{Path.GetFileNameWithoutExtension(file.Name)}:{lastMsgId}";
-                    if (_baselinePrimed && _seenFinishedSessions.Add(key))
+                    if (_baselinePrimed && _seenFinishedSessions.Add(key) && ageMs < 10 * 60 * 1000L)
                     {
                         snap.PendingTasks.Add(new PendingTaskItem
                         {

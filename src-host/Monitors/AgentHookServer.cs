@@ -281,8 +281,12 @@ public sealed class AgentHookServer : IDisposable
                 }
                 break;
 
-            case "Stop":
             case "SubagentStop":
+                overlay.Activity = "thinking";
+                overlay.ExpiresAtMs = nowMs + 30_000;
+                break;
+
+            case "Stop":
                 overlay.Activity = "celebrate";
                 overlay.ExpiresAtMs = nowMs + 8_000;
                 evt = new MonitorEvent

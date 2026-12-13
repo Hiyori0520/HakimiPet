@@ -524,9 +524,13 @@ public sealed class AgentMonitorHub : IDisposable
                 }
 
                 // Merge unread finished tasks reported by monitor
+                var newlyAddedPending = 0;
                 foreach (var task in eng.PendingTasks)
                 {
-                    AddPendingTaskLocked(task, nowMs, clearedMonitorTaskIds);
+                    if (AddPendingTaskLocked(task, nowMs, clearedMonitorTaskIds))
+                    {
+                        newlyAddedPending++;
+                    }
                 }
 
                 if (!_trackers.TryGetValue(eng.Id, out var tr))
@@ -584,16 +588,36 @@ public sealed class AgentMonitorHub : IDisposable
                 else if (tr.WasWorking && !isWorking)
                 {
                     var isErr = eng.Activity == "error";
-                    var evtType = isErr ? "turn_error" : "turn_complete";
-                    if (!events.Any(e => e.EngineId.Equals(eng.Id, StringComparison.OrdinalIgnoreCase) && e.Type == evtType))
+                    var hasConfirmedCompletion = !eng.UsesStructuredCompletion
+                        || newlyAddedPending > 0
+                        || eng.Activity == "celebrate";
+                    if (isErr || hasConfirmedCompletion)
+                    {
+                        var evtType = isErr ? "turn_error" : "turn_complete";
+                        if (!events.Any(e => e.EngineId.Equals(eng.Id, StringComparison.OrdinalIgnoreCase) && e.Type == evtType))
+                        {
+                            events.Add(new MonitorEvent
+                            {
+                                Type = evtType,
+                                EngineId = eng.Id,
+                                EngineName = eng.Name,
+                                Title = eng.CurrentTitle,
+                                Ok = !isErr,
+                            });
+                        }
+                    }
+                }
+                else if (!isWorking && newlyAddedPending > 0 && eng.UsesStructuredCompletion)
+                {
+                    if (!events.Any(e => e.EngineId.Equals(eng.Id, StringComparison.OrdinalIgnoreCase) && e.Type == "turn_complete"))
                     {
                         events.Add(new MonitorEvent
                         {
-                            Type = evtType,
+                            Type = "turn_complete",
                             EngineId = eng.Id,
                             EngineName = eng.Name,
                             Title = eng.CurrentTitle,
-                            Ok = !isErr,
+                            Ok = true,
                         });
                     }
                 }
@@ -785,10 +809,10 @@ public sealed class AgentMonitorHub : IDisposable
         return hubSnapshot;
     }
 
-    private void AddPendingTaskLocked(PendingTaskItem task, long nowMs, List<string> clearedMonitorTaskIds)
+    private bool AddPendingTaskLocked(PendingTaskItem task, long nowMs, List<string> clearedMonitorTaskIds)
     {
-        if (_dismissedTaskIds.Contains(task.Id)) return;
-        if (_pendingTasks.Any(p => p.Id.Equals(task.Id, StringComparison.OrdinalIgnoreCase))) return;
+        if (_dismissedTaskIds.Contains(task.Id)) return false;
+        if (_pendingTasks.Any(p => p.Id.Equals(task.Id, StringComparison.OrdinalIgnoreCase))) return false;
 
         // Keep at most one unread completed notification per conversation/session
         var sessionPrefix = TryGetSessionPrefix(task.Id);
@@ -813,6 +837,7 @@ public sealed class AgentMonitorHub : IDisposable
         {
             _pendingTasks.RemoveAt(0);
         }
+        return true;
     }
 
     private void AutoReadViewedPendingTasksLocked(

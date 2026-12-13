@@ -53,6 +53,7 @@ public sealed class CodexMonitor : IAgentMonitor
             ActivityLabel = (detected || procRunning) ? "待机中" : "未运行",
             UpdatedAtMs = nowMs,
             SourceDetail = "~/.codex/sessions",
+            UsesStructuredCompletion = true,
         };
 
         if (!snap.Detected || !Directory.Exists(sessionsDir)) return snap;
