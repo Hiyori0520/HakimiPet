@@ -173,7 +173,10 @@ export class PetDirector {
                   : hr >= 18 && hr < 22
                     ? 'rig_greet_evening'
                     : 'rig_greet_night';
-        const greetAction = Math.random() < 0.55 ? timeGreet : this.pickPool('greeting', EVENT_ACTION_POOLS.greeting);
+        const greetAction =
+          this.hasAction(timeGreet) && Math.random() < 0.55
+            ? timeGreet
+            : this.pickPool('greeting', EVENT_ACTION_POOLS.greeting);
         void this.playOnce(greetAction, this.line('greeting'), 4000);
       }
     }, 650);
@@ -1728,7 +1731,8 @@ export class PetDirector {
     if (strongBounceCount >= 2 || totalBounceCount >= 3) {
       this.busyState = 'land';
       this.cb.onBubble(this.line('throw_dizzy'), 2800);
-      void this.engine.play('rig_dizzy', {
+      const dizzyAction = this.hasAction('rig_dizzy') ? 'rig_dizzy' : 'react_startled';
+      void this.engine.play(dizzyAction, {
         mode: 'once',
         flipped: false,
         onComplete: () => this.returnToIdleOrWork(),

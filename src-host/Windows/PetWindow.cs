@@ -28,7 +28,8 @@ public sealed class PetWindow : Window
     private readonly PetSettings _settings;
     private readonly bool _openPanelOnStart;
     private readonly bool _launchedByAgy;
-    private readonly WebView2CompositionControl _webView;
+    private readonly Grid _rootGrid;
+    private WebView2CompositionControl _webView;
     private readonly AgentMonitorHub _monitorHub;
     private readonly AiChatService _chatService;
     private readonly SystemSenseService _systemSense;
@@ -67,6 +68,9 @@ public sealed class PetWindow : Window
 
     private IntPtr _hwnd;
     private bool _webReady;
+    private bool _hasCompletedInitialReady;
+    private bool _recreatingWebView;
+    private readonly Queue<DateTime> _webViewRecoveryTimes = new();
     private bool _clickThrough;
     private bool _dragActive;
     private string _edgeDock = "none";
@@ -121,19 +125,10 @@ public sealed class PetWindow : Window
         Width = LogicalWidth;
         Height = LogicalHeight;
 
-        _webView = new WebView2CompositionControl
-        {
-            DefaultBackgroundColor = System.Drawing.Color.Transparent,
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
-            VerticalAlignment = System.Windows.VerticalAlignment.Stretch,
-            SnapsToDevicePixels = true,
-            UseLayoutRounding = true,
-        };
-        RenderOptions.SetBitmapScalingMode(_webView, BitmapScalingMode.HighQuality);
-
-        var root = new Grid { Background = System.Windows.Media.Brushes.Transparent };
-        root.Children.Add(_webView);
-        Content = root;
+        _webView = CreateWebViewControl();
+        _rootGrid = new Grid { Background = System.Windows.Media.Brushes.Transparent };
+        _rootGrid.Children.Add(_webView);
+        Content = _rootGrid;
 
         _settings.AutoStart = AutoStartService.IsEnabled();
         if (_settings.AutoStart)
@@ -280,44 +275,179 @@ public sealed class PetWindow : Window
         }
     }
 
+    private static WebView2CompositionControl CreateWebViewControl()
+    {
+        var ctrl = new WebView2CompositionControl
+        {
+            DefaultBackgroundColor = System.Drawing.Color.Transparent,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
+            VerticalAlignment = System.Windows.VerticalAlignment.Stretch,
+            SnapsToDevicePixels = true,
+            UseLayoutRounding = true,
+        };
+        RenderOptions.SetBitmapScalingMode(ctrl, BitmapScalingMode.HighQuality);
+        return ctrl;
+    }
+
+    private async Task InitializeWebViewCoreAsync(string targetUrl = "https://ui.hakimipet.local/index.html")
+    {
+        Log($"InitializeWebViewCoreAsync start. UiDist={_paths.UiDistDir}");
+        var env = await CoreWebView2Environment.CreateAsync(
+            browserExecutableFolder: null,
+            userDataFolder: _paths.WebView2UserDataDir);
+        Log("CoreWebView2Environment created");
+
+        await _webView.EnsureCoreWebView2Async(env);
+        Log("EnsureCoreWebView2Async succeeded");
+        var core = _webView.CoreWebView2;
+
+        core.Settings.AreDefaultContextMenusEnabled = false;
+        core.Settings.AreDevToolsEnabled = true;
+        core.Settings.IsStatusBarEnabled = false;
+        core.Settings.IsZoomControlEnabled = false;
+        core.Settings.IsPinchZoomEnabled = false;
+
+        core.SetVirtualHostNameToFolderMapping(
+            "ui.hakimipet.local",
+            _paths.UiDistDir,
+            CoreWebView2HostResourceAccessKind.Allow);
+        core.SetVirtualHostNameToFolderMapping(
+            "assets.hakimipet.local",
+            _paths.AssetsOptimizedDir,
+            CoreWebView2HostResourceAccessKind.Allow);
+        core.SetVirtualHostNameToFolderMapping(
+            "uiassets.hakimipet.local",
+            _paths.AssetsUiDir,
+            CoreWebView2HostResourceAccessKind.Allow);
+
+        core.WebMessageReceived += OnWebMessageReceived;
+        core.NavigationStarting += OnWebViewNavigationStarting;
+        core.NavigationCompleted += (_, navArgs) =>
+            Log($"NavigationCompleted IsSuccess={navArgs.IsSuccess} Status={navArgs.WebErrorStatus}");
+        core.ProcessFailed += OnWebViewProcessFailed;
+        core.Navigate(targetUrl);
+        Log($"Navigate called: {targetUrl}");
+    }
+
+    private void OnWebViewNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
+    {
+        _webReady = false;
+        CancelNativePhysics(notifyUi: false);
+        ApplyClickThrough(true);
+    }
+
+    private bool TryConsumeRecoveryBudget()
+    {
+        var now = DateTime.UtcNow;
+        while (_webViewRecoveryTimes.Count > 0 && (now - _webViewRecoveryTimes.Peek()).TotalSeconds > 60)
+        {
+            _webViewRecoveryTimes.Dequeue();
+        }
+        if (_webViewRecoveryTimes.Count >= 5)
+        {
+            return false;
+        }
+        _webViewRecoveryTimes.Enqueue(now);
+        return true;
+    }
+
+    private void OnWebViewProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
+    {
+        Log($"WebView2 ProcessFailed Kind={e.ProcessFailedKind} Reason={e.Reason} ExitCode={e.ExitCode} Desc={e.ProcessDescription}");
+        if (_isClosing) return;
+
+        switch (e.ProcessFailedKind)
+        {
+            case CoreWebView2ProcessFailedKind.GpuProcessExited:
+                // WebView2 auto-restarts the GPU process and delivers webglcontextlost/restored to JS.
+                // Refresh the WPF composition host visual so DirectComposition re-syncs cleanly.
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (_isClosing) return;
+                    _webView.InvalidateVisual();
+                    if (!_webReady && TryConsumeRecoveryBudget())
+                    {
+                        Log("GPU process exited before UI ready; reloading WebView2");
+                        try { _webView.CoreWebView2?.Reload(); } catch { /* ignore */ }
+                    }
+                });
+                break;
+
+            case CoreWebView2ProcessFailedKind.RenderProcessExited:
+            case CoreWebView2ProcessFailedKind.RenderProcessUnresponsive:
+            case CoreWebView2ProcessFailedKind.FrameRenderProcessExited:
+                _webReady = false;
+                CancelNativePhysics(notifyUi: false);
+                ApplyClickThrough(true);
+                if (!TryConsumeRecoveryBudget())
+                {
+                    Log("WebView2 render recovery rate limit reached; skipping automatic reload");
+                    return;
+                }
+                _ = Dispatcher.InvokeAsync(async () =>
+                {
+                    await Task.Delay(350);
+                    if (_isClosing) return;
+                    try
+                    {
+                        Log($"Reloading WebView2 after {e.ProcessFailedKind}");
+                        _webView.CoreWebView2?.Reload();
+                    }
+                    catch (Exception ex)
+                    {
+                        Log($"WebView2 reload failed: {ex.Message}");
+                    }
+                });
+                break;
+
+            case CoreWebView2ProcessFailedKind.BrowserProcessExited:
+                _webReady = false;
+                CancelNativePhysics(notifyUi: false);
+                ApplyClickThrough(true);
+                if (!TryConsumeRecoveryBudget())
+                {
+                    Log("WebView2 browser recovery rate limit reached; skipping recreation");
+                    return;
+                }
+                _ = Dispatcher.InvokeAsync(RecreateWebViewAsync);
+                break;
+        }
+    }
+
+    private async Task RecreateWebViewAsync()
+    {
+        if (_isClosing || _recreatingWebView) return;
+        _recreatingWebView = true;
+        try
+        {
+            Log("Recreating WebView2CompositionControl after BrowserProcessExited");
+            var oldControl = _webView;
+            _rootGrid.Children.Remove(oldControl);
+            try { oldControl.Dispose(); } catch { /* ignore */ }
+
+            _webView = CreateWebViewControl();
+            _rootGrid.Children.Add(_webView);
+
+            await Task.Delay(400);
+            if (_isClosing) return;
+
+            await InitializeWebViewCoreAsync();
+        }
+        catch (Exception ex)
+        {
+            Log($"RecreateWebViewAsync failed: {ex}");
+        }
+        finally
+        {
+            _recreatingWebView = false;
+        }
+    }
+
     private async Task InitializeAsync()
     {
         try
         {
-            Log($"InitializeAsync start. UiDist={_paths.UiDistDir}");
-            var env = await CoreWebView2Environment.CreateAsync(
-                browserExecutableFolder: null,
-                userDataFolder: _paths.WebView2UserDataDir);
-            Log("CoreWebView2Environment created");
-
-            await _webView.EnsureCoreWebView2Async(env);
-            Log("EnsureCoreWebView2Async succeeded");
-            var core = _webView.CoreWebView2;
-
-            core.Settings.AreDefaultContextMenusEnabled = false;
-            core.Settings.AreDevToolsEnabled = true;
-            core.Settings.IsStatusBarEnabled = false;
-            core.Settings.IsZoomControlEnabled = false;
-            core.Settings.IsPinchZoomEnabled = false;
-
-            core.SetVirtualHostNameToFolderMapping(
-                "ui.hakimipet.local",
-                _paths.UiDistDir,
-                CoreWebView2HostResourceAccessKind.Allow);
-            core.SetVirtualHostNameToFolderMapping(
-                "assets.hakimipet.local",
-                _paths.AssetsOptimizedDir,
-                CoreWebView2HostResourceAccessKind.Allow);
-            core.SetVirtualHostNameToFolderMapping(
-                "uiassets.hakimipet.local",
-                _paths.AssetsUiDir,
-                CoreWebView2HostResourceAccessKind.Allow);
-
-            core.WebMessageReceived += OnWebMessageReceived;
-            core.NavigationCompleted += (_, navArgs) =>
-                Log($"NavigationCompleted IsSuccess={navArgs.IsSuccess} Status={navArgs.WebErrorStatus}");
-            core.Navigate("https://ui.hakimipet.local/index.html");
-            Log("Navigate called");
+            await InitializeWebViewCoreAsync();
 
             _monitorHub.Start();
             _systemSense.Start();
@@ -810,7 +940,10 @@ public sealed class PetWindow : Window
             switch (msgType)
             {
                 case "ready":
-                    Log("UI sent READY message!");
+                {
+                    var isInitialReady = !_hasCompletedInitialReady;
+                    _hasCompletedInitialReady = true;
+                    Log(isInitialReady ? "UI sent READY message!" : "UI sent READY message after recovery/reload!");
                     _webReady = true;
                     SendToUi(new
                     {
@@ -840,6 +973,17 @@ public sealed class PetWindow : Window
                             latestVersion = _updateService.Latest.LatestVersion,
                         },
                     });
+                    if (!isInitialReady)
+                    {
+                        if (_edgeDock != "none")
+                        {
+                            SendToUi(new { type = "setEdgeDock", side = _edgeDock });
+                        }
+                        if (_dndHidden)
+                        {
+                            SendToUi(new { type = "setDndHidden", hidden = true });
+                        }
+                    }
                     var hadLastUpdateError = _updateService.ConsumeLastUpdateError() != null;
                     if (hadLastUpdateError)
                     {
@@ -865,7 +1009,7 @@ public sealed class PetWindow : Window
                             });
                         }
                     }
-                    if (_launchedByAgy)
+                    if (isInitialReady && _launchedByAgy)
                     {
                         SendToUi(new
                         {
@@ -883,6 +1027,15 @@ public sealed class PetWindow : Window
                         _monitorHub.TriggerImmediatePoll();
                     }
                     break;
+                }
+
+                case "rendererLog":
+                {
+                    var level = root.TryGetProperty("level", out var lvl) ? lvl.GetString() ?? "info" : "info";
+                    var message = root.TryGetProperty("message", out var m) ? m.GetString() ?? "" : "";
+                    Log($"[UI/{level}] {message}");
+                    break;
+                }
 
                 case "hitTest":
                     if (!_dragActive && _physicsMode == NativePhysicsMode.Idle && root.TryGetProperty("hit", out var hitProp))

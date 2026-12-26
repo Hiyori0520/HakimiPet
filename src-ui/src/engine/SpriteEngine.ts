@@ -12,6 +12,16 @@ import { PuppetRenderer } from './PuppetRenderer';
 type PlayMode = 'once' | 'loop' | 'hold';
 export type PetHitZone = 'none' | 'head' | 'body';
 
+export interface SpriteEngineContextEvent {
+  kind: 'lost' | 'restored' | 'recoveryFailed';
+  detail?: string;
+}
+
+export interface SpriteEngineOptions {
+  force2d?: boolean;
+  onContextEvent?: (event: SpriteEngineContextEvent) => void;
+}
+
 interface LoadedAction {
   action: ActionDef;
   bitmaps: ImageBitmap[];
@@ -96,7 +106,7 @@ class WebGLSpriteRenderer {
       preserveDrawingBuffer: false,
       powerPreference: 'default',
     });
-    if (!gl) throw new Error('WebGL2 unavailable');
+    if (!gl || gl.isContextLost()) throw new Error('WebGL2 unavailable');
     this.gl = gl;
 
     this.anisoExt = gl.getExtension('EXT_texture_filter_anisotropic');
@@ -106,7 +116,8 @@ class WebGLSpriteRenderer {
 
     const vs = this.compile(gl.VERTEX_SHADER, VERT_SRC);
     const fs = this.compile(gl.FRAGMENT_SHADER, FRAG_SRC);
-    const prog = gl.createProgram()!;
+    const prog = gl.createProgram();
+    if (!prog) throw new Error('WebGL2 context lost during createProgram');
     gl.attachShader(prog, vs);
     gl.attachShader(prog, fs);
     gl.linkProgram(prog);
@@ -122,8 +133,11 @@ class WebGLSpriteRenderer {
     this.uUvClampLoc = gl.getUniformLocation(prog, 'u_uvClamp');
     this.uSharpenLoc = gl.getUniformLocation(prog, 'u_sharpen');
 
-    this.vao = gl.createVertexArray()!;
-    this.vbo = gl.createBuffer()!;
+    const vao = gl.createVertexArray();
+    const vbo = gl.createBuffer();
+    if (!vao || !vbo) throw new Error('WebGL2 context lost during buffer init');
+    this.vao = vao;
+    this.vbo = vbo;
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(24), gl.DYNAMIC_DRAW);
@@ -142,7 +156,8 @@ class WebGLSpriteRenderer {
 
   private compile(type: number, src: string): WebGLShader {
     const gl = this.gl;
-    const sh = gl.createShader(type)!;
+    const sh = gl.createShader(type);
+    if (!sh) throw new Error('WebGL2 context lost during createShader');
     gl.shaderSource(sh, src);
     gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
@@ -151,9 +166,11 @@ class WebGLSpriteRenderer {
     return sh;
   }
 
-  uploadTexture(bmp: ImageBitmap): WebGLTexture {
+  uploadTexture(bmp: ImageBitmap): WebGLTexture | null {
     const gl = this.gl;
-    const tex = gl.createTexture()!;
+    if (gl.isContextLost()) return null;
+    const tex = gl.createTexture();
+    if (!tex) return null;
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
@@ -170,11 +187,20 @@ class WebGLSpriteRenderer {
   }
 
   deleteTexture(tex: WebGLTexture | null): void {
-    if (tex) this.gl.deleteTexture(tex);
+    if (tex && !this.gl.isContextLost()) this.gl.deleteTexture(tex);
+  }
+
+  destroy(): void {
+    const gl = this.gl;
+    if (gl.isContextLost()) return;
+    gl.deleteVertexArray(this.vao);
+    gl.deleteBuffer(this.vbo);
+    gl.deleteProgram(this.program);
   }
 
   clear(): void {
     const gl = this.gl;
+    if (gl.isContextLost()) return;
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -196,6 +222,7 @@ class WebGLSpriteRenderer {
     sharpenStrength: number,
   ): void {
     const gl = this.gl;
+    if (gl.isContextLost()) return;
     const cw = gl.canvas.width;
     const ch = gl.canvas.height;
     gl.viewport(0, 0, cw, ch);
@@ -286,15 +313,48 @@ export class SpriteEngine {
   private rafId = 0;
   private lastTs = 0;
   private idleTrimTimer: number | null = null;
+  private onContextEvent?: (event: SpriteEngineContextEvent) => void;
+  private webglListenersAttached = false;
+  private contextLost = false;
+  private destroyed = false;
+  private recoveryEpoch = 0;
+  private restoreTimer: number | null = null;
+  private pendingResume: {
+    actionId: string;
+    mode: PlayMode;
+    flipped: boolean;
+    onComplete: (() => void) | null;
+  } | null = null;
 
   private onCompleteCb: (() => void) | null = null;
 
-  constructor(canvas: HTMLCanvasElement) {
+  private readonly handleContextLost = (e: Event): void => {
+    // Calling preventDefault() tells Chromium to restore the WebGL2 context once the GPU recovers,
+    // instead of permanently replacing the canvas with the opaque white "Sad Canvas" placeholder.
+    e.preventDefault();
+    this.enterContextLost('webglcontextlost');
+  };
+
+  private readonly handleContextRestored = (): void => {
+    void this.recoverFromContextLoss();
+  };
+
+  constructor(canvas: HTMLCanvasElement, options: SpriteEngineOptions = {}) {
     this.canvas = canvas;
-    try {
-      this.glRenderer = new WebGLSpriteRenderer(canvas);
-      this.puppet = new PuppetRenderer(this.glRenderer.gl);
-    } catch {
+    this.onContextEvent = options.onContextEvent;
+    if (!options.force2d) {
+      try {
+        this.glRenderer = new WebGLSpriteRenderer(canvas);
+        this.puppet = new PuppetRenderer(this.glRenderer.gl);
+        this.canvas.addEventListener('webglcontextlost', this.handleContextLost, false);
+        this.canvas.addEventListener('webglcontextrestored', this.handleContextRestored, false);
+        this.webglListenersAttached = true;
+      } catch {
+        this.glRenderer = null;
+        this.puppet = null;
+      }
+    }
+    if (!this.glRenderer) {
       const ctx = canvas.getContext('2d', { alpha: true });
       if (!ctx) throw new Error('Neither WebGL2 nor 2D Canvas is available');
       this.ctx2d = ctx;
@@ -306,6 +366,10 @@ export class SpriteEngine {
     this.hitCtx = hitCtx;
 
     this.resize(this.cssWidth, this.cssHeight);
+  }
+
+  getRendererMode(): 'webgl2' | '2d' {
+    return this.ctx2d ? '2d' : 'webgl2';
   }
 
   async init(): Promise<ActionManifest> {
@@ -389,6 +453,7 @@ export class SpriteEngine {
 
   setScale(scale: number): void {
     this.renderScale = Math.max(0.4, Math.min(1.4, scale));
+    if (this.contextLost) return;
     if (this.activePuppetSpec && this.puppet && !this.hidden) {
       this.puppet.stepAndDraw(0, this.anchorX, this.anchorY, this.renderScale, this.dpr, this.flipped);
     } else {
@@ -410,7 +475,7 @@ export class SpriteEngine {
       this.glRenderer?.clear();
       this.ctx2d?.clearRect(0, 0, this.canvas.width, this.canvas.height);
       this.hitCtx.clearRect(0, 0, this.hitCanvas.width, this.hitCanvas.height);
-    } else {
+    } else if (!this.contextLost) {
       this.lastTs = performance.now();
       if (this.activePuppetSpec && this.puppet) {
         this.puppet.stepAndDraw(0, this.anchorX, this.anchorY, this.renderScale, this.dpr, this.flipped);
@@ -435,6 +500,7 @@ export class SpriteEngine {
 
     this.anchorX = Math.round(cssWidth / 2);
     this.anchorY = Math.round(cssHeight - footMarginBottom);
+    if (this.contextLost) return;
     if (this.activePuppetSpec && this.puppet && !this.hidden) {
       this.puppet.stepAndDraw(0, this.anchorX, this.anchorY, this.renderScale, this.dpr, this.flipped);
     } else {
@@ -443,7 +509,7 @@ export class SpriteEngine {
   }
 
   async preload(actionId: string): Promise<void> {
-    if (!this.actionMap.has(actionId)) return;
+    if (this.contextLost || !this.actionMap.has(actionId)) return;
     const puppetSpec = getPuppetSpec(actionId);
     if (puppetSpec && this.puppet) {
       await this.puppet.preloadPose(puppetSpec.pose);
@@ -465,12 +531,30 @@ export class SpriteEngine {
     } = {},
   ): Promise<boolean> {
     if (!this.actionMap.has(actionId)) return false;
+    if (this.contextLost) {
+      const act = this.actionMap.get(actionId);
+      this.pendingResume = {
+        actionId,
+        mode: options.mode ?? (act?.loop ? 'loop' : 'once'),
+        flipped: Boolean(options.flipped),
+        onComplete: options.onComplete ?? null,
+      };
+      return false;
+    }
     const seq = ++this.playSeq;
 
     const puppetSpec = getPuppetSpec(actionId);
     if (puppetSpec && this.puppet) {
-      const ok = await this.puppet.activate(puppetSpec);
-      if (!ok || seq !== this.playSeq) return false;
+      let ok = false;
+      try {
+        ok = await this.puppet.activate(puppetSpec);
+      } catch {
+        if (this.glRenderer?.gl.isContextLost()) {
+          this.enterContextLost('gl.isContextLost during puppet.activate');
+        }
+        return false;
+      }
+      if (!ok || seq !== this.playSeq || this.contextLost) return false;
       this.activePuppetSpec = puppetSpec;
       this.current = null;
       this.currentMode = options.mode ?? 'once';
@@ -487,8 +571,22 @@ export class SpriteEngine {
       return true;
     }
 
-    const loaded = await this.loadAction(actionId);
-    if (seq !== this.playSeq) return false;
+    let loaded: LoadedAction;
+    try {
+      loaded = await this.loadAction(actionId);
+    } catch {
+      if (this.contextLost || this.glRenderer?.gl.isContextLost()) {
+        if (!this.contextLost) this.enterContextLost('gl.isContextLost during loadAction');
+        this.pendingResume = {
+          actionId,
+          mode: options.mode ?? (this.actionMap.get(actionId)?.loop ? 'loop' : 'once'),
+          flipped: Boolean(options.flipped),
+          onComplete: options.onComplete ?? null,
+        };
+      }
+      return false;
+    }
+    if (seq !== this.playSeq || this.contextLost) return false;
     this.activePuppetSpec = null;
     this.current = loaded;
     this.currentMode = options.mode ?? (loaded.action.loop ? 'loop' : 'once');
@@ -533,7 +631,7 @@ export class SpriteEngine {
 
   /** Classify a canvas CSS coordinate into head (ears/hair/face), body, or transparent background. */
   getHitZoneAt(cssX: number, cssY: number): PetHitZone {
-    if (this.hidden) return 'none';
+    if (this.hidden || this.contextLost) return 'none';
     if (cssX < 0 || cssY < 0 || cssX >= this.cssWidth || cssY >= this.cssHeight) return 'none';
     if (this.activePuppetSpec && this.puppet) {
       return this.puppet.hitZoneAt(cssX, cssY);
@@ -551,7 +649,7 @@ export class SpriteEngine {
   }
 
   isOpaqueAt(cssX: number, cssY: number): boolean {
-    if (this.hidden) return false;
+    if (this.hidden || this.contextLost) return false;
     if (cssX < 0 || cssY < 0 || cssX >= this.cssWidth || cssY >= this.cssHeight) return false;
     if (this.activePuppetSpec && this.puppet) {
       return this.puppet.isOpaqueAt(cssX, cssY);
@@ -572,21 +670,168 @@ export class SpriteEngine {
   }
 
   destroy(): void {
+    this.destroyed = true;
     this.stopLoop();
+    this.clearRestoreTimer();
     if (this.idleTrimTimer !== null) {
       window.clearTimeout(this.idleTrimTimer);
       this.idleTrimTimer = null;
+    }
+    if (this.webglListenersAttached) {
+      this.canvas.removeEventListener('webglcontextlost', this.handleContextLost, false);
+      this.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored, false);
+      this.webglListenersAttached = false;
     }
     for (const item of this.cache.values()) {
       for (const tex of item.textures) this.glRenderer?.deleteTexture(tex);
       for (const bmp of item.bitmaps) bmp.close();
     }
     this.cache.clear();
+    this.loading.clear();
     this.puppet?.destroy();
     this.puppet = null;
+    this.glRenderer?.destroy();
+    this.glRenderer = null;
+  }
+
+  private clearRestoreTimer(): void {
+    if (this.restoreTimer !== null) {
+      window.clearTimeout(this.restoreTimer);
+      this.restoreTimer = null;
+    }
+  }
+
+  private enterContextLost(detail: string): void {
+    // Hide immediately so no white/sad-face placeholder ever blocks the user's desktop
+    this.canvas.style.visibility = 'hidden';
+    if (this.contextLost || this.destroyed) return;
+
+    this.contextLost = true;
+    const epoch = ++this.recoveryEpoch;
+    this.stopLoop();
+    if (this.idleTrimTimer !== null) {
+      window.clearTimeout(this.idleTrimTimer);
+      this.idleTrimTimer = null;
+    }
+
+    const activeId = this.activePuppetSpec?.id ?? this.current?.action.id ?? PINNED_ID;
+    this.pendingResume = {
+      actionId: activeId,
+      mode: this.currentMode,
+      flipped: this.flipped,
+      onComplete: this.onCompleteCb,
+    };
+
+    for (const item of this.cache.values()) {
+      for (const bmp of item.bitmaps) bmp.close();
+    }
+    this.cache.clear();
+    this.loading.clear();
+    this.puppet?.destroy();
+    this.puppet = null;
+    this.glRenderer?.destroy();
+    this.glRenderer = null;
+    this.current = null;
+    this.activePuppetSpec = null;
+    this.lastDrawnFrame = -1;
+    this.lastDrawnActionId = '';
+    this.hitCtx.clearRect(0, 0, this.hitCanvas.width, this.hitCanvas.height);
+
+    this.onContextEvent?.({ kind: 'lost', detail });
+
+    this.clearRestoreTimer();
+    this.restoreTimer = window.setTimeout(() => {
+      this.restoreTimer = null;
+      if (this.destroyed || !this.contextLost || epoch !== this.recoveryEpoch) return;
+      this.onContextEvent?.({
+        kind: 'recoveryFailed',
+        detail: 'webglcontextrestored timeout (4500ms)',
+      });
+    }, 4500);
+  }
+
+  private async recoverFromContextLoss(): Promise<void> {
+    if (this.destroyed) return;
+    this.clearRestoreTimer();
+    const epoch = ++this.recoveryEpoch;
+
+    try {
+      const renderer = new WebGLSpriteRenderer(this.canvas);
+      if (renderer.gl.isContextLost()) {
+        throw new Error('WebGL2 context remained lost during restore');
+      }
+
+      let puppet: PuppetRenderer | null = null;
+      try {
+        const candidate = new PuppetRenderer(renderer.gl);
+        await candidate.init();
+        if (this.destroyed || epoch !== this.recoveryEpoch || renderer.gl.isContextLost()) {
+          candidate.destroy();
+          renderer.destroy();
+          return;
+        }
+        puppet = candidate;
+      } catch {
+        puppet = null;
+      }
+
+      if (this.destroyed || epoch !== this.recoveryEpoch || renderer.gl.isContextLost()) {
+        puppet?.destroy();
+        renderer.destroy();
+        return;
+      }
+
+      this.glRenderer = renderer;
+      this.puppet = puppet;
+      this.dpr = window.devicePixelRatio || 1;
+      this.canvas.width = Math.round(this.cssWidth * this.dpr);
+      this.canvas.height = Math.round(this.cssHeight * this.dpr);
+      this.contextLost = false;
+
+      if (this.actionMap.has(PINNED_ID)) {
+        try {
+          await this.loadAction(PINNED_ID);
+        } catch {
+          /* continue to resume target action */
+        }
+      }
+      if (this.destroyed || epoch !== this.recoveryEpoch || this.contextLost) return;
+
+      const resume = this.pendingResume;
+      this.pendingResume = null;
+      const targetId =
+        resume && this.actionMap.has(resume.actionId) && (!getPuppetSpec(resume.actionId) || this.puppet)
+          ? resume.actionId
+          : PINNED_ID;
+
+      const played = await this.play(targetId, {
+        mode: resume && targetId === resume.actionId ? resume.mode : 'loop',
+        flipped: resume ? resume.flipped : false,
+        onComplete: resume && targetId === resume.actionId ? (resume.onComplete ?? undefined) : undefined,
+      });
+      if (!played && targetId !== PINNED_ID && this.actionMap.has(PINNED_ID)) {
+        await this.play(PINNED_ID, { mode: 'loop', flipped: false });
+      }
+      if (this.destroyed || epoch !== this.recoveryEpoch || this.contextLost) return;
+
+      this.canvas.style.visibility = '';
+      this.syncLoopState();
+      this.onContextEvent?.({ kind: 'restored', detail: targetId });
+    } catch (err: unknown) {
+      if (this.destroyed || epoch !== this.recoveryEpoch) return;
+      this.contextLost = true;
+      this.canvas.style.visibility = 'hidden';
+      this.onContextEvent?.({
+        kind: 'recoveryFailed',
+        detail: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
 
   private async loadAction(actionId: string): Promise<LoadedAction> {
+    if (this.contextLost || this.glRenderer?.gl.isContextLost()) {
+      throw new Error('WebGL2 context lost');
+    }
     const existing = this.cache.get(actionId);
     if (existing) {
       existing.lastUsed = performance.now();
@@ -598,17 +843,37 @@ export class SpriteEngine {
     const action = this.actionMap.get(actionId);
     if (!action) throw new Error(`Unknown action: ${actionId}`);
 
+    const epoch = this.recoveryEpoch;
     const promise = (async () => {
       const bitmaps: ImageBitmap[] = [];
       const textures: (WebGLTexture | null)[] = [];
-      for (const sheet of action.sheets) {
-        const resp = await fetch(assetUrl(sheet.file));
-        if (!resp.ok) throw new Error(`Failed loading ${sheet.file}`);
-        const blob = await resp.blob();
-        const bmp = await createImageBitmap(blob);
-        bitmaps.push(bmp);
-        textures.push(this.glRenderer ? this.glRenderer.uploadTexture(bmp) : null);
+      try {
+        for (const sheet of action.sheets) {
+          const resp = await fetch(assetUrl(sheet.file));
+          if (!resp.ok) throw new Error(`Failed loading ${sheet.file}`);
+          const blob = await resp.blob();
+          const bmp = await createImageBitmap(blob);
+          if (this.destroyed || this.contextLost || epoch !== this.recoveryEpoch || this.glRenderer?.gl.isContextLost()) {
+            bmp.close();
+            throw new Error('WebGL2 context lost while loading action');
+          }
+          bitmaps.push(bmp);
+          if (this.glRenderer) {
+            const tex = this.glRenderer.uploadTexture(bmp);
+            if (!tex) {
+              throw new Error('WebGL2 texture upload failed (context lost)');
+            }
+            textures.push(tex);
+          } else {
+            textures.push(null);
+          }
+        }
+      } catch (err) {
+        for (const tex of textures) this.glRenderer?.deleteTexture(tex);
+        for (const bmp of bitmaps) bmp.close();
+        throw err;
       }
+
       const loaded: LoadedAction = {
         action,
         bitmaps,
@@ -663,7 +928,8 @@ export class SpriteEngine {
   }
 
   private syncLoopState(): void {
-    const shouldRun = !this.paused && !this.hidden && (this.current !== null || this.activePuppetSpec !== null);
+    const shouldRun =
+      !this.paused && !this.hidden && !this.contextLost && (this.current !== null || this.activePuppetSpec !== null);
     if (shouldRun && !this.rafId) {
       this.startLoop();
     } else if (!shouldRun && this.rafId) {
@@ -682,8 +948,13 @@ export class SpriteEngine {
     if (this.rafId) return;
     this.lastTs = performance.now();
     const tick = (now: number) => {
-      if (this.paused || this.hidden || (!this.current && !this.activePuppetSpec)) {
+      if (this.paused || this.hidden || this.contextLost || (!this.current && !this.activePuppetSpec)) {
         this.rafId = 0;
+        return;
+      }
+      if (this.glRenderer?.gl.isContextLost()) {
+        this.rafId = 0;
+        this.enterContextLost('gl.isContextLost in rAF');
         return;
       }
       this.rafId = requestAnimationFrame(tick);
@@ -737,7 +1008,11 @@ export class SpriteEngine {
   }
 
   private drawCurrentFrame(force: boolean): void {
-    if (this.hidden || !this.current) return;
+    if (this.hidden || this.contextLost || !this.current) return;
+    if (this.glRenderer?.gl.isContextLost()) {
+      this.enterContextLost('gl.isContextLost in drawCurrentFrame');
+      return;
+    }
     const act = this.current.action;
     const frameIndex = Math.max(0, Math.min(act.frameCount - 1, Math.floor(this.frameFloat)));
     if (

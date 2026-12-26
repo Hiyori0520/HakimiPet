@@ -398,7 +398,7 @@ export class PuppetRenderer {
 
   private rigManifest: RigManifest | null = null;
   private cache = new Map<string, BuiltPose>();
-  private loading = new Map<string, Promise<BuiltPose>>();
+  private loading = new Map<string, Promise<BuiltPose | null>>();
 
   private currentPose: BuiltPose | null = null;
   private prevPose: BuiltPose | null = null;
@@ -436,7 +436,10 @@ export class PuppetRenderer {
     this.gl = gl;
     const vs = this.compile(gl.VERTEX_SHADER, PUPPET_VERT_SRC);
     const fs = this.compile(gl.FRAGMENT_SHADER, PUPPET_FRAG_SRC);
-    const prog = gl.createProgram()!;
+    const prog = gl.createProgram();
+    if (!prog) {
+      throw new Error('WebGL2 context lost during puppet createProgram');
+    }
     gl.attachShader(prog, vs);
     gl.attachShader(prog, fs);
     gl.linkProgram(prog);
@@ -529,7 +532,7 @@ export class PuppetRenderer {
     flipped: boolean,
     scaleMultiplier = 0.5,
   ): void {
-    if (!this.currentPose || !this.currentSpec) return;
+    if (!this.currentPose || !this.currentSpec || this.gl.isContextLost()) return;
 
     this.elapsedSec += dt;
     const t = this.elapsedSec;
@@ -749,20 +752,25 @@ export class PuppetRenderer {
   }
 
   destroy(): void {
-    for (const built of this.cache.values()) {
-      this.freePose(built);
+    if (!this.gl.isContextLost()) {
+      for (const built of this.cache.values()) {
+        this.freePose(built);
+      }
+      this.gl.deleteProgram(this.program);
     }
     this.cache.clear();
     this.loading.clear();
     this.currentPose = null;
     this.prevPose = null;
     this.currentSpec = null;
-    this.gl.deleteProgram(this.program);
   }
 
   private compile(type: number, src: string): WebGLShader {
     const gl = this.gl;
-    const sh = gl.createShader(type)!;
+    const sh = gl.createShader(type);
+    if (!sh) {
+      throw new Error('WebGL2 context lost during puppet createShader');
+    }
     gl.shaderSource(sh, src);
     gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
@@ -773,7 +781,10 @@ export class PuppetRenderer {
 
   private makeTexture(source: ImageBitmap | OffscreenCanvas): WebGLTexture {
     const gl = this.gl;
-    const tex = gl.createTexture()!;
+    const tex = gl.createTexture();
+    if (!tex) {
+      throw new Error('WebGL2 context lost during puppet createTexture');
+    }
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
@@ -787,6 +798,7 @@ export class PuppetRenderer {
   }
 
   private async loadPose(poseName: string): Promise<BuiltPose | null> {
+    if (this.gl.isContextLost()) return null;
     const existing = this.cache.get(poseName);
     if (existing) {
       existing.lastUsed = performance.now();
@@ -809,6 +821,9 @@ export class PuppetRenderer {
       if (!bodyBmp) throw new Error(`Failed to load rig/${poseName}.webp`);
 
       try {
+        if (this.gl.isContextLost()) {
+          return null;
+        }
         const built = this.buildPose(poseName, bodyBmp, blinkBmp, tailBmp, underBmp, cutBmp, info);
         this.cache.set(poseName, built);
         this.evictIfNeeded(poseName);
@@ -1336,6 +1351,7 @@ export class PuppetRenderer {
 
   private freePose(pose: BuiltPose): void {
     const gl = this.gl;
+    if (gl.isContextLost()) return;
     gl.deleteTexture(pose.texture);
     gl.deleteBuffer(pose.positionBuffer);
     for (const mesh of [pose.body, pose.blink]) {

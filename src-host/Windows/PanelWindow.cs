@@ -25,6 +25,7 @@ public sealed class PanelWindow : Window
 
     private bool _initStarted;
     private bool _webReady;
+    private readonly Queue<DateTime> _recoveryTimes = new();
     private bool _allowClose;
     private string _pendingTab = "chat";
     private MultiEngineHubSnapshot? _latestMonitor;
@@ -266,6 +267,41 @@ public sealed class PanelWindow : Window
                     _onPanelAction(root);
                 }
                 catch { /* ignore malformed message */ }
+            };
+
+            core.NavigationStarting += (_, _) => _webReady = false;
+            core.ProcessFailed += (_, pf) =>
+            {
+                LogPanel($"ProcessFailed Kind={pf.ProcessFailedKind} Reason={pf.Reason} ExitCode={pf.ExitCode} Desc={pf.ProcessDescription}");
+                if (_allowClose) return;
+                if (pf.ProcessFailedKind is CoreWebView2ProcessFailedKind.RenderProcessExited
+                    or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive
+                    or CoreWebView2ProcessFailedKind.FrameRenderProcessExited)
+                {
+                    _webReady = false;
+                    var now = DateTime.UtcNow;
+                    while (_recoveryTimes.Count > 0 && (now - _recoveryTimes.Peek()).TotalSeconds > 60)
+                    {
+                        _recoveryTimes.Dequeue();
+                    }
+                    if (_recoveryTimes.Count < 4)
+                    {
+                        _recoveryTimes.Enqueue(now);
+                        _ = Dispatcher.InvokeAsync(async () =>
+                        {
+                            await Task.Delay(350);
+                            if (_allowClose) return;
+                            try { _webView.CoreWebView2?.Reload(); } catch { /* ignore */ }
+                        });
+                    }
+                }
+                else if (pf.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited)
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        if (!_allowClose) _webView.InvalidateVisual();
+                    });
+                }
             };
 
             core.Navigate("https://ui.hakimipet.local/index.html?view=panel");

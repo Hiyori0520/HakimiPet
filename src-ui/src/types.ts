@@ -493,7 +493,8 @@ export type UiToHostMessage =
   | { type: 'exitApp' }
   | { type: 'setHudVisible'; visible: boolean }
   | { type: 'copyClaudeHook' }
-  | { type: 'openPanel'; tab?: PanelTabId };
+  | { type: 'openPanel'; tab?: PanelTabId }
+  | { type: 'rendererLog'; level: 'info' | 'warn' | 'error'; message: string };
 
 export type HostToPanelMessage =
   | {

@@ -23,6 +23,28 @@ import './pet.css';
 const CANVAS_OFFSET_X = 300;
 const CANVAS_W = 520;
 const CANVAS_H = 460;
+const WEBGL_RECOVERY_STORAGE_KEY = 'hakimi_webgl_recovery_ts';
+const WEBGL_RECOVERY_WINDOW_MS = 90_000;
+const MAX_WEBGL_RELOADS_BEFORE_2D = 2;
+
+function recordWebglRecoveryAndChooseFallback(): 'reload' | 'fallback2d' {
+  const now = Date.now();
+  let recent: number[] = [];
+  try {
+    const raw = window.sessionStorage.getItem(WEBGL_RECOVERY_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        recent = parsed.filter((t): t is number => typeof t === 'number' && now - t < WEBGL_RECOVERY_WINDOW_MS);
+      }
+    }
+    recent.push(now);
+    window.sessionStorage.setItem(WEBGL_RECOVERY_STORAGE_KEY, JSON.stringify(recent));
+  } catch {
+    return 'reload';
+  }
+  return recent.length > MAX_WEBGL_RELOADS_BEFORE_2D ? 'fallback2d' : 'reload';
+}
 
 interface PetParticle {
   id: number;
@@ -317,8 +339,56 @@ export const PetApp: React.FC = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const engine = new SpriteEngine(canvas);
+    const params = new URLSearchParams(window.location.search);
+    const force2d = params.get('renderer') === '2d';
+    let recoveryReloadTriggered = false;
+
+    const engine = new SpriteEngine(canvas, {
+      force2d,
+      onContextEvent: (evt) => {
+        if (evt.kind === 'lost') {
+          reportHit(false);
+          postToHost({
+            type: 'rendererLog',
+            level: 'warn',
+            message: `WebGL2 context lost (${evt.detail ?? 'unknown'}); canvas hidden, awaiting restore`,
+          });
+          return;
+        }
+        if (evt.kind === 'restored') {
+          postToHost({
+            type: 'rendererLog',
+            level: 'info',
+            message: `WebGL2 context restored in-place (resumed: ${evt.detail ?? 'idle'})`,
+          });
+          return;
+        }
+        if (evt.kind === 'recoveryFailed' && !recoveryReloadTriggered) {
+          recoveryReloadTriggered = true;
+          const strategy = recordWebglRecoveryAndChooseFallback();
+          postToHost({
+            type: 'rendererLog',
+            level: 'error',
+            message: `WebGL2 restore failed (${evt.detail ?? 'unknown'}); escalating via ${strategy}`,
+          });
+          if (strategy === 'fallback2d') {
+            const url = new URL(window.location.href);
+            url.searchParams.set('renderer', '2d');
+            window.location.replace(url.toString());
+          } else {
+            window.location.reload();
+          }
+        }
+      },
+    });
     engineRef.current = engine;
+    if (force2d) {
+      postToHost({
+        type: 'rendererLog',
+        level: 'warn',
+        message: 'Running in 2D Canvas fallback mode after repeated WebGL2 context loss',
+      });
+    }
     const director = new PetDirector(engine, {
       onBubble: showBubble,
       onEdgeDockChange: (side) => {
